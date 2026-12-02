@@ -187,30 +187,24 @@ export function WorkspaceDetail() {
             </Typography>
             <Stack gap={1}>
               <InfoRow label="Status" value={<Chip size="small" label={statusLabel} color={getStatusChipColor(workspaceStatus)} />} />
-              <InfoRow label={strings.namespace.label} value={<Chip size="small" label={workspace.metadata.namespace} variant="outlined" />} />
+              <InfoRow label={strings.namespace.label} value={workspace.metadata.namespace} />
               <InfoRow
                 label="Image"
                 value={
                   workspace.spec.image ? (
                     <Tooltip title={workspace.spec.image}>
-                      <Chip size="small" label={workspace.spec.image.split('/').pop()} variant="outlined" />
+                      <span>{workspace.spec.image.split('/').pop()}</span>
                     </Tooltip>
                   ) : (
                     '—'
                   )
                 }
               />
-              <InfoRow label="Template" value={<Chip size="small" label={workspace.spec.templateRef?.name ?? 'none'} variant="outlined" />} />
-              <InfoRow label="Access" value={<Chip size="small" label={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} variant="outlined" />} />
+              <InfoRow label="Template" value={workspace.spec.templateRef?.name ?? 'none'} />
+              <InfoRow label="Access" value={workspace.spec.accessType === 'Public' ? 'Public' : 'Private'} />
               <InfoRow
                 label="Idle shutdown"
-                value={
-                  workspace.spec.idleShutdown?.enabled ? (
-                    `${workspace.spec.idleShutdown.idleTimeoutInMinutes} minutes`
-                  ) : (
-                    <Chip size="small" label="Disabled" variant="outlined" />
-                  )
-                }
+                value={workspace.spec.idleShutdown?.enabled ? `${workspace.spec.idleShutdown.idleTimeoutInMinutes} minutes` : 'Disabled'}
               />
               <InfoRow label="Created" value={new Date(workspace.metadata.creationTimestamp ?? '').toLocaleDateString()} />
             </Stack>
