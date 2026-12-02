@@ -56,9 +56,9 @@
   font-size: 14px;
 }
 
-/* 11px and a small button's own 5px put the first button's icon on the content's 16px inset. */
+/* 13px and the 3px a small button's icon sits inside it put the first icon on the content's 16px inset. */
 .actions {
-  padding: 12px 11px;
+  padding: 12px 13px;
   border-top: 1px solid var(--color-divider);
   min-height: 56px;
   display: flex;
