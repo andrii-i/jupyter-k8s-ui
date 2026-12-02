@@ -233,7 +233,7 @@ test.describe('Advanced YAML editor', () => {
 
     await page.goto(`/workspace/${name}`);
     await expect(page.getByText('nginx:1.27', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('.MuiChip-label').getByText('Stopped', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 10_000 });
   });
 
   test('buffer content violating template bounds is rejected by Validate on the edit route', async ({ page }) => {

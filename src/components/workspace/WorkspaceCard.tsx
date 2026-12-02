@@ -1,15 +1,15 @@
 import { Card, CardContent, Typography, IconButton, Chip, Button, Menu, MenuItem, ListItemIcon, Stack, Box, Divider } from '@mui/material';
-import { PlayArrow, Stop, OpenInNew, MoreVert, Delete, Circle, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
+import { PlayArrow, Stop, OpenInNew, MoreVert, Delete, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
 import { useState } from 'react';
 import { useNamespacedNavigate } from '../../hooks';
 import type { Workspace } from '../../types';
 import { useStartWorkspace, useStopWorkspace, useDeleteWorkspace } from '../../api';
 import { useAuth } from '../../context';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { StatusIndicator } from './StatusIndicator';
 import {
   getWorkspaceStatus,
   getWorkspaceStatusLabel,
-  getStatusChipColor,
   isOwner as checkIsOwner,
   getWorkspaceOwner,
   isOwnerOrPublic,
@@ -49,7 +49,6 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
 
   const canOpen = workspaceStatus === 'Running' && accessURL && isOwnerOrPublic(workspace, user?.k8sUser);
   const isRunning = spec.desiredStatus === 'Running';
-  const statusColor = getStatusChipColor(workspaceStatus);
 
   const handleOpen = () => {
     if (accessURL && canOpen) window.open(accessURL, '_blank', 'noopener,noreferrer');
@@ -104,12 +103,9 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           </Stack>
 
           {/* The status on its own line, so it does not read as one attribute among the chips below. */}
-          <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5 }} title={statusTitle}>
-            <Circle sx={{ fontSize: 10, color: statusColor === 'default' ? 'text.disabled' : `${statusColor}.main` }} aria-hidden="true" />
-            <Typography variant="body2" fontWeight={500}>
-              {statusLabel}
-            </Typography>
-          </Stack>
+          <Box sx={{ mb: 1.5 }}>
+            <StatusIndicator status={workspaceStatus} label={statusLabel} title={statusTitle} />
+          </Box>
 
           <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 2.5, flexWrap: 'wrap' }}>
             <Chip label={spec.image?.split('/').pop() ?? spec.image} size="small" variant="outlined" className={styles.imageChip} title={spec.image} />

@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { useNamespacedNavigate } from '../hooks';
 import { NamespacedLink } from '../components';
-import { Typography, Button, Chip, CircularProgress, Box, Stack, Paper, Tooltip } from '@mui/material';
+import { Typography, Button, CircularProgress, Box, Stack, Paper, Tooltip } from '@mui/material';
 import {
   ArrowBack,
   PlayArrow,
@@ -23,13 +23,13 @@ import {
   isOwner as checkIsOwner,
   getWorkspaceStatus,
   getWorkspaceStatusLabel,
-  getStatusChipColor,
   getWorkspaceOwner,
   isOwnerOrPublic,
   acceleratorLimits,
   formatCpuCores,
   formatMemoryGiB,
 } from '../utils';
+import { StatusIndicator } from '../components/workspace/StatusIndicator';
 import type { WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
 import styles from './WorkspaceDetail.module.css';
@@ -106,7 +106,7 @@ export function WorkspaceDetail() {
   }
 
   const workspaceStatus = getWorkspaceStatus(workspace);
-  const { label: statusLabel } = getWorkspaceStatusLabel(workspace);
+  const { label: statusLabel, title: statusTitle } = getWorkspaceStatusLabel(workspace);
   const accessURL = workspace.status?.accessURL;
   const isRunning = workspace.spec.desiredStatus === 'Running';
   const owner = getWorkspaceOwner(workspace);
@@ -186,7 +186,7 @@ export function WorkspaceDetail() {
               {strings.workspace.detailInfo}
             </Typography>
             <Stack gap={1}>
-              <InfoRow label="Status" value={<Chip size="small" label={statusLabel} color={getStatusChipColor(workspaceStatus)} />} />
+              <InfoRow label="Status" value={<StatusIndicator status={workspaceStatus} label={statusLabel} title={statusTitle} />} />
               <InfoRow label={strings.namespace.label} value={workspace.metadata.namespace} />
               <InfoRow
                 label="Image"

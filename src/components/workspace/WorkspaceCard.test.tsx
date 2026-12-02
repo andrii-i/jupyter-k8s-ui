@@ -65,7 +65,7 @@ describe('WorkspaceCard', () => {
   test('shows Running status when workspace is running + available', async () => {
     const ws = makeWorkspace({ owner: 'alice' });
     await renderCard(ws);
-    expect(screen.getByText('Running')).toBeDefined();
+    expect(screen.getByTestId('workspace-status').textContent).toBe('Running');
   });
 
   test('shows Stopped status when desiredStatus is Stopped', async () => {
