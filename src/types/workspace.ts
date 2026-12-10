@@ -53,6 +53,9 @@ export interface WorkspaceCondition {
 export interface WorkspaceStatus {
   accessURL?: string;
   conditions?: WorkspaceCondition[];
+  // The WorkspaceConnection types the operator derives from the access strategy (jupyter-k8s#509). Absent
+  // while the workspace is stopped, without an access strategy, and on operators before v0.5.0.
+  connectionTypes?: string[];
 }
 
 export interface Workspace {
@@ -69,6 +72,10 @@ export interface WorkspaceTemplateSpec {
   allowCustomImages?: boolean;
   defaultAccessType?: string;
   defaultOwnershipType?: string;
+  // false pins a workspace's accessType / ownershipType to the default above (the
+  // operator rejects any other value); absent or true leaves it free.
+  allowCustomAccessType?: boolean;
+  allowCustomOwnershipType?: boolean;
   baseEnv?: Array<{ name: string; value?: string }>;
   // Keyed by Kubernetes resource name; extended-resource keys (nvidia.com/gpu, MIG
   // profiles, any vendor.domain/resource) are first-class alongside cpu/memory.

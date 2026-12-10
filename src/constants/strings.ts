@@ -13,6 +13,10 @@ export const strings = {
     delete: 'Delete',
     deleting: 'Deleting...',
     back: 'Back',
+    close: 'Close',
+    copied: 'Copied!',
+    copyFailed: 'Copy failed',
+    copyCommand: (command: string) => `Copy ${command}`,
     private: 'Private',
     public: 'Public',
     cores: 'cores',
@@ -73,9 +77,12 @@ export const strings = {
     templateNoTemplateDescription: 'Bare workspace: choose the image and resources within static bounds.',
     templateSharedDenied: "Some shared templates couldn't be loaded. You may be missing access to the shared namespace.",
     templateLoadError: "Couldn't load templates; continuing with static bounds.",
-    templateLockedTooltipEdit: 'This workspace references a template. Use YAML editor to change this setting.',
+    // Lock tooltips state what sets a value and give no instructions: whether the user can change
+    // it (another template, no template) depends on what the cluster allows, which the form can't know.
+    // The template lock on edit is the exception: the YAML editor can change templateRef.
+    templateLockedTooltipEdit: 'This workspace references a template. Use the YAML editor to change this setting.',
     templateLockedTooltipCreate: 'Your environment enforces a template.',
-    imageLockedTooltip: 'The template locks the application image. Use the YAML editor to change this setting.',
+    imageLockedTooltip: 'This template sets the application image.',
     nameLockedTooltip: 'The workspace name is its primary identifier and cannot be changed after creation.',
     storageLockedTooltip: 'Storage size can only be set at the time of creation.',
     templateCustomUnresolved: (name: string) => `Custom: ${name}`,
@@ -121,6 +128,13 @@ export const strings = {
     accessPublicDescription: 'Anyone can connect',
     accessPrivateTitle: 'Private',
     accessPrivateDescription: 'Only you can connect',
+    // Shown beside the locked toggle when the template pins accessType.
+    accessPinnedHint: (template: string, accessType: 'Public' | 'OwnerOnly') =>
+      `The ${template} template creates ${accessType === 'OwnerOnly' ? 'private' : 'public'} workspaces.`,
+    // Hover text on the locked toggle and its lock icon.
+    accessLockedTooltip: 'This template sets who can access the workspace.',
+    // Template card line when the template pins accessType.
+    templatePinnedAccess: (accessType: 'Public' | 'OwnerOnly') => (accessType === 'OwnerOnly' ? 'Private workspaces' : 'Public workspaces'),
 
     // CRD reference docs (used by the advanced box + the editor's doc link)
     advancedHintDocsUrl: 'https://jupyter-k8s.readthedocs.io/en/latest/reference/custom-resources/workspace.html',
@@ -163,6 +177,7 @@ export const strings = {
     editConformImage: (from: string, to: string) => `Image changed from "${from}" to "${to}" (not allowed by template).`,
     editConformIdleTimeout: (from: string, to: string) => `Idle timeout adjusted from ${from} to ${to} (template bounds).`,
     editConformIdleEnabled: 'Idle shutdown was enabled as required by the template.',
+    editConformAccessType: (from: string, to: string) => `Access changed from ${from} to ${to} (set by the template).`,
     editConformAccelerator: (label: string, from: string, to: string) => `${label} adjusted from ${from} to ${to} (template bounds).`,
 
     // Advanced YAML editor
@@ -191,6 +206,8 @@ export const strings = {
     advancedValidateRequestFailed: 'Validation request failed — the server may be unreachable.',
     advancedSyntaxOk: 'YAML syntax',
     advancedSchemaOk: 'Schema',
+    advancedSharingTypePinned: (tmpl: string, field: 'accessType' | 'ownershipType', pinned: 'Public' | 'OwnerOnly') =>
+      `Template "${tmpl}" fixes ${field} to ${pinned}. Set it to ${pinned} or remove the line, or validation will reject it.`,
     advancedImageNotAllowed: (tmpl: string) => `Current image isn't in template "${tmpl}"'s allowed list — pick from the list or validation may reject it.`,
     advancedSaveCreate: 'Create Workspace',
     advancedSaveEdit: 'Save Changes',
@@ -215,6 +232,11 @@ export const strings = {
     guidanceIdleRequired: 'Required',
     guidanceIdleOptional: 'Optional',
     guidanceIdleTimeout: 'Timeout (minutes)',
+    guidanceSharing: 'Sharing',
+    guidanceAccessType: 'Access',
+    guidanceOwnershipType: 'Ownership',
+    // e.g. "OwnerOnly (fixed)" when the template pins it, "Public (default)" otherwise.
+    guidanceSharingValue: (value: string, pinned: boolean) => `${value} (${pinned ? 'fixed' : 'default'})`,
   },
 
   kubectl: {
@@ -241,6 +263,43 @@ export const strings = {
     bannerAction: 'Get script',
     bannerHint: 'Always available via the',
     bannerHintIcon: 'in the toolbar.',
+  },
+
+  // The open controls for a workspace over SSH and their setup dialog. Sentences with an inline link are assembled
+  // in the component from the fragments around the link text.
+  remote: {
+    openIn: (editor: string) => `Open in ${editor}`,
+    openInCaption: 'Open in',
+    terminalCaption: 'From a terminal',
+    copySsh: 'Copy SSH command',
+    sshCopied: 'SSH command copied',
+    sshCopyFailed: 'Could not copy the SSH command',
+    setup: 'Setup instructions',
+    setupTitle: 'Remote access setup',
+    remoteAccess: 'Remote access',
+    remoteAccessOwnerOnly: 'Available to the owner only',
+    remoteAccessPlatform: "Through the platform's own tools",
+    remoteAccessDisabled: 'Not enabled',
+    dialogIntro: (editor: string) =>
+      `${editor} opens this workspace over SSH through the kubectl-workspace plugin. If ${editor} did not open, set up this computer once, then use Open in ${editor} below.`,
+    setupIntro:
+      'Desktop editors open this workspace over SSH through the kubectl-workspace plugin. Set up this computer once, then open the workspace with one of the editors below.',
+    stepEditorBefore: 'Install',
+    stepEditorLast: 'or',
+    stepExtensionBefore: 'Each needs its Remote-SSH extension:',
+    stepExtensionFor: 'for',
+    stepKubectlBefore: 'Configure kubectl for this cluster from the',
+    stepKubectlLink: 'Kubectl Access page',
+    stepPluginBefore: 'Install the kubectl-workspace plugin by following its',
+    stepPluginLink: 'install instructions',
+    stepPluginAfter: ', which put the kubectl-workspace binary on your PATH.',
+    stepSshConfig: 'Once per cluster, install the SSH configuration entry:',
+    stepConnect: (editor?: string) =>
+      editor ? `Then open the workspace with Open in ${editor}, or from a terminal:` : 'Then open the workspace in your editor, or from a terminal:',
+    stepOpenCommand: 'If the editor cannot connect, this command signs you in and opens it:',
+    stepOpenCommandAnyEditor: (opened: string, flags: string) =>
+      `If the editor cannot connect, this command signs you in and opens ${opened}. Add ${flags} for another editor:`,
+    pluginInstallUrl: 'https://github.com/jupyter-infra/kubectl-workspace#install',
   },
 
   error: {
