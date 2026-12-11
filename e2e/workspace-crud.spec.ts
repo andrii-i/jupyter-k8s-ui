@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectOnPath, kubectlGet, waitForCardStatus, waitForCardGone } from './test-utils';
+import { expectOnPath, kubectlGet, stopAndConfirm, waitForCardStatus, waitForCardGone } from './test-utils';
 
 // Unique prefix per test run to avoid collisions
 const RUN_ID = `e2e-${Date.now()}`;
@@ -65,10 +65,18 @@ test.describe('Workspace CRUD', () => {
     await page.goto('/');
     await page.getByRole('button', { name: /all/i }).click();
 
-    // Find our workspace card and click Stop
     const card = page.getByLabel(new RegExp(`${WS_NAME}.*workspace`, 'i'));
     await expect(card).toBeVisible({ timeout: 10_000 });
-    await card.getByRole('button', { name: /stop/i }).click();
+
+    // Stop asks first, and Cancel leaves the workspace running
+    await card.getByRole('button', { name: /^stop$/i }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(`Stop workspace "${WS_NAME}"`);
+    await dialog.getByRole('button', { name: /cancel/i }).click();
+    await expect(dialog).toBeHidden();
+    await expect(card.getByText('Running', { exact: true })).toBeVisible();
+
+    await stopAndConfirm(page, card);
 
     // Refresh until status transitions to Stopped
     await waitForCardStatus(page, card, 'Stopped');
@@ -109,7 +117,7 @@ test.describe('Workspace CRUD', () => {
 
     // Verify workspace info is displayed (use heading to avoid strict mode — name shows twice)
     await expect(page.getByRole('heading', { name: WS_NAME })).toBeVisible();
-    await expect(page.locator('.MuiChip-label').getByText('Running', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('workspace-status')).toHaveText('Running', { timeout: 30_000 });
     await expect(page.getByText('Conditions')).toBeVisible();
     await expect(page.getByText('Information')).toBeVisible();
   });
@@ -121,12 +129,12 @@ test.describe('Workspace CRUD', () => {
     await expect(page.getByRole('heading', { name: WS_NAME })).toBeVisible({ timeout: 10_000 });
 
     // Stop from detail page
-    await page.getByRole('button', { name: /stop/i }).click();
-    await expect(page.locator('.MuiChip-label').getByText('Stopped', { exact: true })).toBeVisible({ timeout: 45_000 });
+    await stopAndConfirm(page, page);
+    await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
 
     // Start from detail page — cold start can take longer in CI
     await page.getByRole('button', { name: /start/i }).click();
-    await expect(page.locator('.MuiChip-label').getByText('Running', { exact: true })).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('workspace-status')).toHaveText('Running', { timeout: 45_000 });
   });
 
   test('deletes a workspace', async ({ page }) => {

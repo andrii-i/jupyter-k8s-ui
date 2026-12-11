@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectOnPath, waitForCardStatusByName } from './test-utils';
+import { expectOnPath, stopAndConfirm, waitForCardStatusByName } from './test-utils';
 
 // Template SELECTION behaviors, exercised against the real cluster with TWO template
 // fixtures: `default` (flagged default, appType jupyterlab) and `alt-template` (non-default,
@@ -126,10 +126,8 @@ test.describe('Template selection', () => {
     // Stop first — edit requires a Stopped workspace.
     await page.goto(`/workspace/${ALT_WS}`);
     await expect(page.getByRole('heading', { name: ALT_WS })).toBeVisible({ timeout: 10_000 });
-    await page.getByRole('button', { name: /stop/i }).click();
-    // The status chip (specifically, not a subtitle/label — those also render "Stopped"
-    // and would trigger a strict-mode multi-match).
-    await expect(page.locator('.MuiChip-label').getByText('Stopped', { exact: true })).toBeVisible({ timeout: 45_000 });
+    await stopAndConfirm(page, page);
+    await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
 
     // Simple edit: the template is shown read-only (no combobox to change it). The locked
     // field displays the template's DISPLAY NAME ("Alt Template"), not the ref name.
@@ -199,10 +197,8 @@ test.describe('Template selection', () => {
 
     // --- (b) Edit: toggle idle back ON ---
     // Stop first — edit requires a Stopped workspace.
-    await page.getByRole('button', { name: /stop/i }).click();
-    // The status chip (specifically, not a subtitle/label — those also render "Stopped"
-    // and would trigger a strict-mode multi-match).
-    await expect(page.locator('.MuiChip-label').getByText('Stopped', { exact: true })).toBeVisible({ timeout: 45_000 });
+    await stopAndConfirm(page, page);
+    await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
 
     await page.goto(`/workspace/${IDLE_WS}/edit`);
     await expect(page.getByRole('heading', { name: /edit workspace/i })).toBeVisible({ timeout: 10_000 });

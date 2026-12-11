@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectOnPath, waitForCardStatusByName, KUBE_CONTEXT } from './test-utils';
+import { expectOnPath, stopAndConfirm, waitForCardStatusByName, KUBE_CONTEXT } from './test-utils';
 import { execFileSync } from 'node:child_process';
 
 // Idle-override DRIFT on edit: a template can flip from permissive (idle optional) to
@@ -77,8 +77,8 @@ test.describe('Idle-override drift on edit', () => {
   test('drift the template to REQUIRE idle, then editing conforms enabled→on and saves', async ({ page }) => {
     // Stop first — edit requires a Stopped workspace.
     await page.goto(`/workspace/${WS_NAME}`);
-    await page.getByRole('button', { name: /stop/i }).click();
-    await expect(page.locator('.MuiChip-label').getByText('Stopped', { exact: true })).toBeVisible({ timeout: 45_000 });
+    await stopAndConfirm(page, page);
+    await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
 
     // Flip the template: idle is now REQUIRED (allow:false) with an enabled default. The
     // workspace's stored idle-off block now violates the operator's structural lock.

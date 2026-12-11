@@ -116,6 +116,14 @@ export async function waitForCardStatusByName(page: Page, name: string, text: st
   await waitForCardStatus(page, cardByName(page, name), text);
 }
 
+/** Click Stop in `scope`, a card or the detail page, and confirm in the dialog that asks first. */
+export async function stopAndConfirm(page: Page, scope: Page | Locator) {
+  await scope.getByRole('button', { name: /^stop$/i }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: /^stop$/i }).click();
+  await expect(dialog).toBeHidden();
+}
+
 // --- Advanced (Monaco YAML) editor ---
 
 /**

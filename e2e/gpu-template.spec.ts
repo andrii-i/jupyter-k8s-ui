@@ -1,6 +1,16 @@
 import { execSync } from 'node:child_process';
 import { test, expect } from '@playwright/test';
-import { expectOnPath, advertiseNodeCapacity, withdrawNodeCapacity, waitForCardStatus, waitForCardGone, KUBECTL, KIND_NODE, kubectlGet } from './test-utils';
+import {
+  expectOnPath,
+  advertiseNodeCapacity,
+  withdrawNodeCapacity,
+  stopAndConfirm,
+  waitForCardStatus,
+  waitForCardGone,
+  KUBECTL,
+  KIND_NODE,
+  kubectlGet,
+} from './test-utils';
 
 // Accelerator axes end to end, against the real cluster with the gpu-template fixture
 // (e2e/fixtures/gpu-template.yaml: nvidia.com/gpu 0–2 default 1, plus a MIG profile key
@@ -98,7 +108,7 @@ test.describe('Accelerator axes (gpu-template)', () => {
     await page.goto('/');
     await page.getByRole('button', { name: /all/i }).click();
     const card = page.getByLabel(new RegExp(`${WS_NAME}.*workspace`, 'i'));
-    await card.getByRole('button', { name: /^stop$/i }).click();
+    await stopAndConfirm(page, card);
     await waitForCardStatus(page, card, 'Stopped');
 
     await card.getByRole('button', { name: /^edit$/i }).click();

@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { test, expect, type Page } from '@playwright/test';
-import { KIND_CLUSTER, KUBECTL, cardByName, expectOnPath, kubectlGet, waitForCardStatus } from './test-utils';
+import { KIND_CLUSTER, KUBECTL, cardByName, expectOnPath, kubectlGet, stopAndConfirm, waitForCardStatus } from './test-utils';
 
 // The operator lists ssh-over-websocket for a workspace whose access strategy carries a WebSocket URL template
 // (e2e/fixtures/ssh-access-strategy.yaml, reached through ssh-template.yaml), and the UI builds the editor links from
@@ -115,7 +115,7 @@ test.describe('Remote access over SSH', () => {
     await page.goto('/');
     await page.getByRole('button', { name: /all/i }).click();
     const card = cardByName(page, SSH_WS);
-    await card.getByRole('button', { name: /^stop$/i }).click();
+    await stopAndConfirm(page, card);
     await waitForCardStatus(page, card, 'Stopped');
     await expect(card.getByRole('link', { name: /open in/i })).toHaveCount(0);
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toBe('');

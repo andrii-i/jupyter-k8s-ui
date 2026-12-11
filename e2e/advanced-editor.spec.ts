@@ -1,5 +1,14 @@
 import { test, expect, request as playwrightRequest, type Page } from '@playwright/test';
-import { expectOnPath, waitForCardStatusByName, setEditorYaml, getEditorYaml, waitForEditor, openAdvancedCreate, ensureTemplateSelected } from './test-utils';
+import {
+  expectOnPath,
+  stopAndConfirm,
+  waitForCardStatusByName,
+  setEditorYaml,
+  getEditorYaml,
+  waitForEditor,
+  openAdvancedCreate,
+  ensureTemplateSelected,
+} from './test-utils';
 
 // Unique prefix per run to avoid collisions with other specs / prior runs.
 const RUN_ID = `e2e-adv-${Date.now()}`;
@@ -69,7 +78,7 @@ test.describe('Advanced YAML editor', () => {
     await page.getByRole('button', { name: /all/i }).click();
     const card = page.getByLabel(new RegExp(`${name}.*workspace`, 'i'));
     await expect(card).toBeVisible({ timeout: 10_000 });
-    await card.getByRole('button', { name: /stop/i }).click();
+    await stopAndConfirm(page, card);
     await waitForCardStatusByName(page, name, 'Stopped');
   });
 
