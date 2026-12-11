@@ -1,4 +1,4 @@
-import { Card, CardContent, Typography, IconButton, Chip, Button, Menu, MenuItem, ListItemIcon, Stack, Box, Divider } from '@mui/material';
+import { Card, CardContent, Typography, IconButton, Chip, Button, Link, Menu, MenuItem, ListItemIcon, Stack, Box, Divider } from '@mui/material';
 import { PlayArrow, Stop, OpenInNew, MoreVert, Delete, Speed, Memory, DeveloperBoard, Storage, Info, Edit } from '@mui/icons-material';
 import { useState } from 'react';
 import { useCopyToClipboard, useNamespacedNavigate, useRemoteAccessActions } from '../../hooks';
@@ -6,6 +6,7 @@ import type { Workspace } from '../../types';
 import { useStartWorkspace, useDeleteWorkspace } from '../../api';
 import { useAuth } from '../../context';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { NamespacedLink } from '../ui/NamespacedLink';
 import { StatusIndicator } from './StatusIndicator';
 import { StopWorkspaceDialog } from './StopWorkspaceDialog';
 import {
@@ -22,7 +23,7 @@ import {
 } from '../../utils';
 import { getAppTypeLogo } from '../icons/appTypeLogo';
 import { COPY_TOAST_MS, CopyToast } from '../ui/CopyButton';
-import { OpenInEditors, RemoteAccessDialog } from './RemoteAccess';
+import { EditorSplitButton, RemoteAccessDialog } from './RemoteAccess';
 import { remoteAccessMenuItems } from './remoteAccessMenu';
 import { strings, ACCELERATOR_LABELS } from '../../constants';
 import styles from './WorkspaceCard.module.css';
@@ -97,7 +98,9 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
               </Box>
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="h6" component="h3" noWrap sx={{ mb: 0.5 }}>
-                  {spec.displayName ?? metadata.name}
+                  <Link component={NamespacedLink} to={`/workspace/${metadata.name}`} namespace={metadata.namespace} color="inherit" underline="hover">
+                    {spec.displayName ?? metadata.name}
+                  </Link>
                 </Typography>
                 <Typography variant="body2" color="text.secondary" noWrap>
                   {metadata.name}
@@ -150,19 +153,12 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
         </CardContent>
 
         <Box className={styles.actions}>
-          {remote.alias !== undefined && (
-            <Box className={styles.editors}>
-              <OpenInEditors actions={remote} alias={remote.alias} />
-            </Box>
-          )}
-          <Button size="small" startIcon={<Info fontSize="small" />} onClick={handleViewDetails} color="secondary">
-            {strings.workspace.details}
-          </Button>
           {canOpen && (
             <Button size="small" startIcon={<OpenInNew fontSize="small" />} onClick={handleOpen} color="primary">
               {strings.workspace.open}
             </Button>
           )}
+          {remote.alias !== undefined && <EditorSplitButton actions={remote} alias={remote.alias} />}
           {canEdit && (
             <Button size="small" startIcon={<Edit fontSize="small" />} onClick={handleEdit} color="secondary">
               {strings.workspace.edit}

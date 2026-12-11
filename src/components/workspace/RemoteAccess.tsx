@@ -1,4 +1,6 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
+import { Button, ButtonGroup, Dialog, DialogActions, DialogContent, DialogTitle, Link, ListItemIcon, Menu, MenuItem, Stack, Typography } from '@mui/material';
+import { ArrowDropDown } from '@mui/icons-material';
 import type { Workspace } from '../../types';
 import { strings, EDITORS, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
@@ -66,7 +68,60 @@ function EditorButtons({ actions, alias, size = 'small' }: EditorButtonsProps) {
   );
 }
 
-// The editors after their caption on one line, for the card footer and the setup dialog's footer.
+// The editors as one control for the card footer: the button opens the editor the plugin opens by default, and the
+// arrow lists the others. A click on either also opens the setup dialog, as a click on an editor button does.
+export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessActions; alias: string }) {
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [main, ...others] = editorOrder(DEFAULT_OPEN_EDITOR);
+  return (
+    <>
+      <ButtonGroup size="small" variant="outlined" color="inherit">
+        <Button
+          component="a"
+          href={editorRemoteLink(main, alias, actions.folder)}
+          onClick={() => actions.openDialog(main)}
+          startIcon={editorIcon(main, 16)}
+          sx={EDITOR_BUTTON_SX}
+        >
+          {strings.remote.openIn(EDITOR_INFO[main].name)}
+        </Button>
+        <Button
+          aria-label={strings.remote.otherEditors}
+          aria-haspopup="menu"
+          aria-expanded={menuAnchor !== null}
+          onClick={(event) => setMenuAnchor(event.currentTarget)}
+          sx={{ ...EDITOR_BUTTON_SX, px: 0.25, '&.MuiButtonGroup-grouped': { minWidth: 30 } }}
+        >
+          <ArrowDropDown fontSize="small" />
+        </Button>
+      </ButtonGroup>
+      <Menu
+        anchorEl={menuAnchor}
+        open={menuAnchor !== null}
+        onClose={() => setMenuAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        {others.map((editor) => (
+          <MenuItem
+            key={editor}
+            component="a"
+            href={editorRemoteLink(editor, alias, actions.folder)}
+            onClick={() => {
+              setMenuAnchor(null);
+              actions.openDialog(editor);
+            }}
+          >
+            <ListItemIcon>{editorIcon(editor, 18)}</ListItemIcon>
+            <Typography variant="body2">{strings.remote.openIn(EDITOR_INFO[editor].name)}</Typography>
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+}
+
+// The editors after their caption on one line, for the setup dialog's footer.
 export function OpenInEditors({ actions, alias, size }: EditorButtonsProps) {
   return (
     <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">

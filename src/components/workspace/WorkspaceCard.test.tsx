@@ -223,12 +223,12 @@ describe('WorkspaceCard status detail', () => {
 });
 
 describe('WorkspaceCard navigation', () => {
-  test('Details navigates carrying the workspace namespace', async () => {
+  test('the title leads to the detail page, carrying the workspace namespace', async () => {
     // A bare /workspace/<name> would resolve the detail fetch against the cookie's
     // namespace, 404ing when this list was reached via a ?namespace= deep link.
     const ws = makeWorkspace({ owner: 'alice', metadata: { namespace: 'team-b' } });
     await renderCard(ws, <LocationProbe />);
-    fireEvent.click(screen.getByRole('button', { name: /details/i }));
+    fireEvent.click(screen.getByRole('link', { name: 'Test WS' }));
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/workspace/test-ws?namespace=team-b'));
   });
 });
@@ -352,8 +352,22 @@ describe('WorkspaceCard open controls', () => {
   }
   // The menu's entries in order, with the link each carries.
   const menuEntries = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
-  // The card's editor buttons in order, each with its link.
-  const editorLinks = () => screen.getAllByRole('link', { name: /^open in /i }).map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
+  async function openOtherEditors() {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Other editors' }));
+    });
+  }
+  // The card's ways into an editor in order, each with its link: the button, then the entries under its arrow.
+  async function editorWays() {
+    const button = screen.getByRole('link', { name: /^open in /i });
+    await openOtherEditors();
+    const ways = [button, ...screen.getAllByRole('menuitem')].map((way) => [way.textContent, way.getAttribute('href')]);
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    });
+    await waitFor(() => expect(screen.queryByRole('menu') === null).toBe(true));
+    return ways;
+  }
   const noPrimary = () => {
     expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
@@ -363,10 +377,10 @@ describe('WorkspaceCard open controls', () => {
     getClusterAccess.mockClear();
   });
 
-  test('a browser app with the SSH route: the web Open, a button for every editor, and a menu with the copy and the setup entries before Delete', async () => {
+  test("a browser app with the SSH route: the web Open, the default editor's button with the other editors under its arrow, and a menu with the copy and the setup entries before Delete", async () => {
     await renderCard(sshWorkspace());
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
-    expect(editorLinks()).toEqual([
+    expect(await editorWays()).toEqual([
       ['Open in VS Code', VSCODE],
       ['Open in Cursor', CURSOR],
       ['Open in Kiro', KIRO],
@@ -376,9 +390,10 @@ describe('WorkspaceCard open controls', () => {
     expect(menuEntries()).toEqual(['View details', 'Copy SSH command', 'Setup instructions', 'Delete']);
   });
 
-  test('an app without a browser UI: the editor buttons and no web Open', async () => {
+  test('an app without a browser UI: the editor control and no web Open', async () => {
     await renderCard(vscodeWorkspace());
-    expect((await screen.findAllByRole('link', { name: /^open in /i })).length).toBe(3);
+    expect(await screen.findByRole('link', { name: 'Open in VS Code' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Other editors' })).toBeDefined();
     expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
   });
 
@@ -394,11 +409,11 @@ describe('WorkspaceCard open controls', () => {
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default --context eks-demo')).toBeDefined();
   });
 
-  test("storage mounted at /data: the editor buttons open that folder and the dialog's open command names it", async () => {
+  test("storage mounted at /data: the editor links open that folder and the dialog's open command names it", async () => {
     await renderCard(vscodeWorkspace({ spec: { appType: 'vscode', storage: { size: '10Gi', mountPath: '/data' } } }));
     const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
     const atData = (link: string) => link.replace('/home/jovyan', '/data');
-    expect(editorLinks().map(([, href]) => href)).toEqual([VSCODE, CURSOR, KIRO].map(atData));
+    expect((await editorWays()).map(([, href]) => href)).toEqual([VSCODE, CURSOR, KIRO].map(atData));
     await act(async () => {
       fireEvent.click(primary);
     });
@@ -407,11 +422,12 @@ describe('WorkspaceCard open controls', () => {
     expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(atData(VSCODE));
   });
 
-  test('an editor button opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {
+  test('an editor under the arrow opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {
     await renderCard(vscodeWorkspace());
-    const kiro = await screen.findByRole('link', { name: 'Open in Kiro' });
+    await screen.findByRole('link', { name: 'Open in VS Code' });
+    await openOtherEditors();
     await act(async () => {
-      fireEvent.click(kiro);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Open in Kiro' }));
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Open in Kiro' })).toBeDefined();
@@ -504,7 +520,7 @@ describe('WorkspaceCard open controls', () => {
     ],
   ])('%s offers no way in', async (_label, ws) => {
     await renderCard(ws);
-    expect(screen.getByRole('button', { name: /details/i })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Test WS' })).toBeDefined();
     noPrimary();
     await openKebab();
     expect(screen.queryByText('Remote access')).toBeNull();
