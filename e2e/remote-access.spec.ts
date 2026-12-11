@@ -36,7 +36,7 @@ test.describe('Remote access over SSH', () => {
     }
   });
 
-  test('a workspace on the SSH strategy lists ssh-over-websocket; its card has a button for every editor and no web Open, its menu copies the ssh command', async ({
+  test('a workspace on the SSH strategy lists ssh-over-websocket; its card opens VS Code and lists the other editors under the arrow, with no web Open, and its menu copies the ssh command', async ({
     page,
   }) => {
     const card = await createFromTemplate(page, /select ssh template template/i, SSH_WS);
@@ -44,12 +44,15 @@ test.describe('Remote access over SSH', () => {
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.spec.storage.mountPath}')).toBe('/data');
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toContain('ssh-over-websocket');
     await expect(card.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
-    await expect(card.getByRole('link', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
-    await expect(card.getByRole('link', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
     await expect(card.getByRole('button', { name: /^open$/i })).toHaveCount(0);
+    await card.getByRole('button', { name: 'Other editors' }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
+    await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
 
     await card.getByRole('button', { name: /more options/i }).click();
-    const menu = page.getByRole('menu');
     await expect(menu.getByText('Remote access', { exact: true })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: /open in/i })).toHaveCount(0);
     await expect(menu.getByRole('menuitem', { name: 'Copy SSH command' })).toBeVisible();

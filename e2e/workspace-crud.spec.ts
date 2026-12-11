@@ -109,8 +109,8 @@ test.describe('Workspace CRUD', () => {
     const card = page.getByLabel(new RegExp(`${WS_NAME}.*workspace`, 'i'));
     await expect(card).toBeVisible({ timeout: 10_000 });
 
-    // Click details button
-    await card.getByRole('button', { name: /^details$/i }).click();
+    // The card's title is the way to the detail page
+    await card.getByRole('link', { name: WS_NAME }).click();
 
     // Should navigate to detail page
     await expect(page).toHaveURL(new RegExp(`/workspace/${WS_NAME}`));
