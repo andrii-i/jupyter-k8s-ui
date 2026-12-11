@@ -117,9 +117,10 @@ test.describe('Workspace CRUD', () => {
 
     // Verify workspace info is displayed (use heading to avoid strict mode — name shows twice)
     await expect(page.getByRole('heading', { name: WS_NAME })).toBeVisible();
-    await expect(page.getByTestId('workspace-status')).toHaveText('Running', { timeout: 30_000 });
     await expect(page.getByText('Conditions')).toBeVisible();
     await expect(page.getByText('Information')).toBeVisible();
+    // The list, where every card has a status, stays on screen until the detail page has loaded.
+    await expect(page.getByTestId('workspace-status')).toHaveText('Running', { timeout: 30_000 });
   });
 
   test('stops and starts from detail page', { timeout: 120_000 }, async ({ page }) => {
