@@ -156,7 +156,7 @@ test.describe('Workspace CRUD', () => {
     // Confirm dialog should appear, naming the storage the workspace was created with.
     await expect(page.getByText(/are you sure you want to delete/i)).toBeVisible();
     const storage = kubectlGet(`workspace ${WS_NAME}`, '{.spec.storage.size}').replace(/Gi$/, ' GiB');
-    await expect(page.getByText(`Its ${storage} of storage is deleted with it.`)).toBeVisible();
+    await expect(page.getByText(`Its ${storage} of storage and all files in it are deleted with it.`)).toBeVisible();
     await page.getByRole('button', { name: /delete/i }).click();
 
     // Workspace should disappear from the list

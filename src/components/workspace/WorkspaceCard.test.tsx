@@ -233,6 +233,9 @@ describe('WorkspaceCard navigation', () => {
   });
 });
 
+// An existing claim a workspace mounts besides its own storage, as a template's default volumes put it into the spec.
+const TEAM_VOLUME = { name: 'team', mountPath: '/home/jovyan/shared', persistentVolumeClaimName: 'team' };
+
 describe('WorkspaceCard delete confirmation', () => {
   async function openDeleteDialog(ws: ReturnType<typeof makeWorkspace>) {
     await renderCard(ws);
@@ -245,23 +248,19 @@ describe('WorkspaceCard delete confirmation', () => {
     return screen.getByRole('dialog');
   }
 
-  test('names the workspace, its namespace and the storage that goes with it', async () => {
-    const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice', spec: { storage: { size: '10Gi' } } }));
-    expect(dialog.textContent).toContain(
-      'Are you sure you want to delete "Test WS" in default? Its 10 GiB of storage is deleted with it. This action cannot be undone.',
-    );
-  });
-
-  test('names the storage without a size when the spec states none', async () => {
+  test.each([
+    ['storage of a stated size', { storage: { size: '10Gi' } }, 'Its 10 GiB of storage and all files in it are deleted with it. '],
     // The operator records an unstated size as "0" and gives the workspace a volume of its default size.
-    const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice', spec: { storage: { size: '0', mountPath: '/data' } } }));
-    expect(dialog.textContent).toContain('Are you sure you want to delete "Test WS" in default? Its storage is deleted with it. This action cannot be undone.');
-  });
-
-  test('says nothing about storage for a workspace without a volume', async () => {
-    const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice' }));
-    expect(dialog.textContent).toContain('Are you sure you want to delete "Test WS" in default? This action cannot be undone.');
-    expect(dialog.textContent).not.toContain('storage');
+    ['storage of an unstated size', { storage: { size: '0', mountPath: '/data' } }, 'Its storage and all files in it are deleted with it. '],
+    ['no storage', {}, ''],
+    [
+      'storage and a mounted claim',
+      { storage: { size: '10Gi' }, volumes: [TEAM_VOLUME] },
+      'Its 10 GiB of storage and all files in it are deleted with it. Files on the volumes it mounts are kept. ',
+    ],
+  ])('names the workspace and its namespace and says what goes with it: %s', async (_label, spec, consequence) => {
+    const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice', spec }));
+    expect(dialog.textContent).toContain(`Are you sure you want to delete "Test WS" in the default namespace? ${consequence}This action cannot be undone.`);
   });
 });
 
@@ -282,7 +281,7 @@ describe('WorkspaceCard stop confirmation', () => {
   test('Stop asks first, saying what ends and that the storage is kept, and Cancel sends no request', async () => {
     const dialog = await openStopDialog(makeWorkspace({ owner: 'alice', spec: { storage: { size: '10Gi' } } }));
     expect(dialog.textContent).toContain(
-      'Stop workspace "Test WS" in default? Everything running in it will be terminated, including kernels and terminals. Only files in its storage are kept.',
+      'Stop workspace "Test WS" in the default namespace? All processes running in it will be terminated, including kernels and terminals. Only files in its storage are kept.',
     );
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -291,10 +290,15 @@ describe('WorkspaceCard stop confirmation', () => {
     expect(stopRequests()).toEqual([]);
   });
 
-  test('a workspace without storage is told that its files will be lost', async () => {
-    const dialog = await openStopDialog(makeWorkspace({ owner: 'alice' }));
-    expect(dialog.textContent).toContain('It has no storage, so its files will be lost.');
-    expect(dialog.textContent).not.toContain('are kept');
+  test.each([
+    ['storage and a mounted claim', { storage: { size: '10Gi' }, volumes: [TEAM_VOLUME] }, 'Only files in its storage and on the volumes it mounts are kept.'],
+    ['a mounted claim only', { volumes: [TEAM_VOLUME] }, 'Only files on the volumes it mounts are kept.'],
+    ['only a claim mounted read-only', { volumes: [{ ...TEAM_VOLUME, readOnly: true }] }, 'It has no storage, so its files will be lost.'],
+    ['only an emptyDir volume', { volumes: [{ name: 'scratch', mountPath: '/scratch', emptyDir: {} }] }, 'It has no storage, so its files will be lost.'],
+    ['neither storage nor volumes', {}, 'It has no storage, so its files will be lost.'],
+  ])('a workspace with %s is told what is kept', async (_label, spec, sentence) => {
+    const dialog = await openStopDialog(makeWorkspace({ owner: 'alice', spec }));
+    expect(dialog.textContent).toContain(`including kernels and terminals. ${sentence}`);
   });
 
   test('Confirm sends one stop request: the dialog stays open and disabled until the answer, and a click while it closes sends nothing', async () => {

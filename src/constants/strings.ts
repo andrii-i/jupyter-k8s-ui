@@ -156,22 +156,32 @@ export const strings = {
 
     // Stop dialog
     stopTitle: 'Stop Workspace',
-    // Stopping removes the workspace's pod, so only files on a volume outlast it.
-    stopMessage: (name: string, namespace: string, keepsFiles: boolean) =>
-      [
-        `Stop workspace "${name}" in ${namespace}?`,
-        'Everything running in it will be terminated, including kernels and terminals.',
-        keepsFiles ? 'Only files in its storage are kept.' : 'It has no storage, so its files will be lost.',
-      ].join(' '),
+    // Stopping removes the workspace's pod. Files outlast it in the workspace's own storage and on existing claims it
+    // mounts read-write; `kept` says which of the two it has.
+    stopMessage: (name: string, namespace: string, kept: { storage: boolean; volumes: boolean }) => {
+      let files = 'It has no storage, so its files will be lost.';
+      if (kept.storage && kept.volumes) files = 'Only files in its storage and on the volumes it mounts are kept.';
+      else if (kept.storage) files = 'Only files in its storage are kept.';
+      else if (kept.volumes) files = 'Only files on the volumes it mounts are kept.';
+
+      return [
+        `Stop workspace "${name}" in the ${namespace} namespace?`,
+        'All processes running in it will be terminated, including kernels and terminals.',
+        files,
+      ].join(' ');
+    },
 
     // Delete dialog
     deleteTitle: 'Delete Workspace',
-    // The workspace's volume is owned by the workspace and is deleted with it. `storage` is set for a workspace with a
-    // volume; its `size` is the formatted size the spec states, absent when the operator picked the size.
-    deleteMessage: (name: string, namespace: string, storage?: { size?: string }) =>
+    // The workspace's own volume is deleted with it. `storage` is set for a workspace that has one; its `size` is the
+    // formatted size the spec states, absent when the operator picked the size. Existing claims the workspace mounts
+    // are not deleted, which `keepsVolumes` reports.
+    deleteMessage: (name: string, namespace: string, storage: { size?: string } | undefined, keepsVolumes: boolean) =>
       [
-        `Are you sure you want to delete "${name}" in ${namespace}?`,
-        storage && (storage.size ? `Its ${storage.size} of storage is deleted with it.` : 'Its storage is deleted with it.'),
+        `Are you sure you want to delete "${name}" in the ${namespace} namespace?`,
+        storage &&
+          (storage.size ? `Its ${storage.size} of storage and all files in it are deleted with it.` : 'Its storage and all files in it are deleted with it.'),
+        keepsVolumes && 'Files on the volumes it mounts are kept.',
         'This action cannot be undone.',
       ]
         .filter(Boolean)

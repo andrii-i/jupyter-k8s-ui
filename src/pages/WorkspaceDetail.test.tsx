@@ -219,7 +219,7 @@ describe('WorkspaceDetail stop confirmation', () => {
       fireEvent.click(stop);
     });
     const dialog = screen.getByRole('dialog');
-    expect(dialog.textContent).toContain('Stop workspace "Test WS" in default?');
+    expect(dialog.textContent).toContain('Stop workspace "Test WS" in the default namespace?');
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     });

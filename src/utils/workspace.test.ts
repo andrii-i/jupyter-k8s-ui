@@ -14,7 +14,6 @@ import {
   round2,
   formatCpuCores,
   formatMemoryGiB,
-  keepsFilesWhenStopped,
   findTemplateByRef,
 } from './workspace';
 
@@ -271,16 +270,6 @@ describe('getStatusColor', () => {
     ['Unknown', 'default'],
   ] as const)('%s → %s', (status, expected) => {
     expect(getStatusColor(status)).toBe(expected);
-  });
-});
-
-describe('keepsFilesWhenStopped', () => {
-  test.each([
-    ['a claim mounted read-write', { volumes: [{ name: 'team', mountPath: '/home/jovyan/shared', persistentVolumeClaimName: 'team' }] }, true],
-    ['a claim mounted read-only', { volumes: [{ name: 'datasets', mountPath: '/data', persistentVolumeClaimName: 'datasets', readOnly: true }] }, false],
-    ['an emptyDir volume', { volumes: [{ name: 'scratch', mountPath: '/scratch', emptyDir: {} }] }, false],
-  ])('a workspace without storage of its own and with %s', (_label, spec, expected) => {
-    expect(keepsFilesWhenStopped(spec)).toBe(expected);
   });
 });
 

@@ -17,6 +17,7 @@ import {
   formatCpuCores,
   formatMemoryGiB,
   statedStorageSize,
+  mountedClaims,
   canOpenInBrowser,
 } from '../../utils';
 import { getAppTypeLogo } from '../icons/appTypeLogo';
@@ -226,6 +227,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
             spec.displayName ?? metadata.name,
             metadata.namespace,
             spec.storage && { size: statedStorageSize(spec.storage) },
+            mountedClaims(spec).length > 0,
           )}
           confirmLabel={strings.common.delete}
           onConfirm={handleDeleteConfirm}

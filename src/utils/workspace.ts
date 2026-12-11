@@ -1,4 +1,4 @@
-import type { Workspace, WorkspaceSpec, StorageSpec, DiscoveredTemplate } from '../types';
+import type { Workspace, WorkspaceSpec, StorageSpec, VolumeSpec, DiscoveredTemplate } from '../types';
 import { strings } from '../constants';
 
 // Workspace status helpers
@@ -166,10 +166,9 @@ export function statedStorageSize(storage: StorageSpec | undefined): string | un
   return storage?.size && parseMemoryGi(storage.size, 0) > 0 ? formatMemoryGiB(storage.size) : undefined;
 }
 
-// Whether files written in the workspace can outlast its pod: on the workspace's own volume, or on a claim it mounts
-// read-write.
-export function keepsFilesWhenStopped(spec: WorkspaceSpec): boolean {
-  return spec.storage !== undefined || (spec.volumes ?? []).some((volume) => Boolean(volume.persistentVolumeClaimName) && !volume.readOnly);
+// The existing claims a workspace mounts besides its own volume. They are not the workspace's, so they outlast it.
+export function mountedClaims(spec: WorkspaceSpec): VolumeSpec[] {
+  return (spec.volumes ?? []).filter((volume) => Boolean(volume.persistentVolumeClaimName));
 }
 
 /**

@@ -2,7 +2,7 @@ import type { Workspace } from '../../types';
 import { useStopWorkspace } from '../../api';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { strings } from '../../constants';
-import { keepsFilesWhenStopped } from '../../utils';
+import { mountedClaims } from '../../utils';
 
 interface StopWorkspaceDialogProps {
   workspace: Workspace;
@@ -14,15 +14,18 @@ interface StopWorkspaceDialogProps {
 export function StopWorkspaceDialog({ workspace, open, onClose }: StopWorkspaceDialogProps) {
   const stopMutation = useStopWorkspace();
   const { metadata, spec } = workspace;
+  // What the workspace writes outlasts its pod in its own storage and on claims it mounts read-write.
+  const kept = { storage: spec.storage !== undefined, volumes: mountedClaims(spec).some((volume) => !volume.readOnly) };
 
   return (
     <ConfirmDialog
       open={open}
       title={strings.workspace.stopTitle}
-      message={strings.workspace.stopMessage(spec.displayName ?? metadata.name, metadata.namespace, keepsFilesWhenStopped(spec))}
+      message={strings.workspace.stopMessage(spec.displayName ?? metadata.name, metadata.namespace, kept)}
       confirmLabel={strings.workspace.stop}
       onConfirm={() => stopMutation.mutate(metadata.name, { onSettled: onClose })}
       onCancel={onClose}
+      isDestructive={!kept.storage && !kept.volumes}
       isLoading={stopMutation.isPending}
     />
   );
