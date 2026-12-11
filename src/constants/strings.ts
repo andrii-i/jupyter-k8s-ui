@@ -156,11 +156,12 @@ export const strings = {
 
     // Delete dialog
     deleteTitle: 'Delete Workspace',
-    // The workspace's volume is owned by the workspace and is deleted with it; `storage` is its formatted size.
-    deleteMessage: (name: string, namespace?: string, storage?: string) =>
+    // The workspace's volume is owned by the workspace and is deleted with it. `storage` is set for a workspace with a
+    // volume; its `size` is the formatted size, absent when the spec states none and the operator picked the size.
+    deleteMessage: (name: string, namespace?: string, storage?: { size?: string }) =>
       [
         namespace ? `Are you sure you want to delete "${name}" in ${namespace}?` : `Are you sure you want to delete "${name}"?`,
-        storage ? `Its ${storage} of storage is deleted with it.` : undefined,
+        storage && (storage.size ? `Its ${storage.size} of storage is deleted with it.` : 'Its storage is deleted with it.'),
         'This action cannot be undone.',
       ]
         .filter(Boolean)

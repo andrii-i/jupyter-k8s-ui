@@ -225,7 +225,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           message={strings.workspace.deleteMessage(
             spec.displayName ?? metadata.name,
             metadata.namespace,
-            spec.storage?.size ? formatMemoryGiB(spec.storage.size) : undefined,
+            spec.storage && { size: spec.storage.size ? formatMemoryGiB(spec.storage.size) : undefined },
           )}
           confirmLabel={strings.common.delete}
           onConfirm={handleDeleteConfirm}
