@@ -8,7 +8,7 @@ import {
   isOwner,
   getWorkspaceStatus,
   getWorkspaceStatusLabel,
-  getStatusChipColor,
+  getStatusColor,
   isValidK8sName,
   sanitizeK8sName,
   round2,
@@ -259,7 +259,7 @@ describe('sanitizeK8sName', () => {
   });
 });
 
-describe('getStatusChipColor', () => {
+describe('getStatusColor', () => {
   test.each([
     ['Running', 'success'],
     ['Starting', 'info'],
@@ -269,7 +269,7 @@ describe('getStatusChipColor', () => {
     ['Deleting', 'error'],
     ['Unknown', 'default'],
   ] as const)('%s → %s', (status, expected) => {
-    expect(getStatusChipColor(status)).toBe(expected);
+    expect(getStatusColor(status)).toBe(expected);
   });
 });
 

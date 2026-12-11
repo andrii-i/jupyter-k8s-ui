@@ -1,6 +1,6 @@
 import { Stack, Typography } from '@mui/material';
 import { Circle } from '@mui/icons-material';
-import { getStatusChipColor, type WorkspaceStatus } from '../../utils';
+import { getStatusColor, type WorkspaceStatus } from '../../utils';
 
 interface StatusIndicatorProps {
   status: WorkspaceStatus;
@@ -10,9 +10,9 @@ interface StatusIndicatorProps {
 }
 
 // A workspace's status as a colored dot and a word, the same on the card and on the detail page. End-to-end tests
-// of a deployment find the status by the test id.
+// find the status by the test id.
 export function StatusIndicator({ status, label, title }: StatusIndicatorProps) {
-  const color = getStatusChipColor(status);
+  const color = getStatusColor(status);
   return (
     <Stack direction="row" alignItems="center" gap={1} title={title} data-testid="workspace-status">
       <Circle sx={{ fontSize: 10, color: color === 'default' ? 'text.disabled' : `${color}.main` }} aria-hidden="true" />

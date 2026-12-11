@@ -43,7 +43,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   // no pill.
   const templateLabel = spec.templateRef?.name ?? null;
   const workspaceStatus = getWorkspaceStatus(workspace);
-  // Color and the action buttons key on the status word, not on the chip text.
+  // Color and the action buttons key on the status word, not on the label.
   const { label: statusLabel, title: statusTitle } = getWorkspaceStatusLabel(workspace);
   const accessURL = status?.accessURL;
 

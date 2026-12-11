@@ -12,9 +12,9 @@ export function getWorkspaceOwner(workspace: Workspace): string | undefined {
   return workspace.metadata.annotations?.[OWNER_ANNOTATION];
 }
 
-export type StatusChipColor = 'success' | 'info' | 'warning' | 'error' | 'default';
+export type StatusColor = 'success' | 'info' | 'warning' | 'error' | 'default';
 
-const STATUS_CHIP_COLORS: Record<WorkspaceStatus, StatusChipColor> = {
+const STATUS_COLORS: Record<WorkspaceStatus, StatusColor> = {
   Running: 'success',
   Starting: 'info',
   Stopping: 'info',
@@ -24,8 +24,8 @@ const STATUS_CHIP_COLORS: Record<WorkspaceStatus, StatusChipColor> = {
   Unknown: 'default',
 };
 
-export function getStatusChipColor(status: WorkspaceStatus): StatusChipColor {
-  return STATUS_CHIP_COLORS[status];
+export function getStatusColor(status: WorkspaceStatus): StatusColor {
+  return STATUS_COLORS[status];
 }
 
 // Math utilities

@@ -61,7 +61,7 @@ export const strings = {
     statusRunning: 'Running',
     statusStarting: 'Starting',
     statusStopped: 'Stopped',
-    // The status chip's text when the operator recorded a start step or a failure reason.
+    // The status label when the operator recorded a start step or a failure reason.
     statusDetail: (status: string, detail: string) => `${status} (${detail})`,
     startStepWaitingForNode: 'provisioning node',
     startStepPullingImage: 'pulling image',

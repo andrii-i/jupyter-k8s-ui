@@ -210,7 +210,7 @@ describe('WorkspaceCard status detail', () => {
     expect(screen.getByLabelText('Test WS workspace, Starting (provisioning node)')).toBeDefined();
   });
 
-  test('without a reason the chip has no hover text and the accessible name is the bare word', async () => {
+  test('without a reason the status has no hover text and the accessible name is the bare word', async () => {
     const ws = makeWorkspace({
       owner: 'alice',
       status: { accessURL: '', conditions: [{ type: 'Progressing', status: 'True', reason: '', message: '' }] },
