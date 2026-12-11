@@ -1,4 +1,4 @@
-import type { Workspace, DiscoveredTemplate } from '../types';
+import type { Workspace, WorkspaceSpec, StorageSpec, DiscoveredTemplate } from '../types';
 import { strings } from '../constants';
 
 // Workspace status helpers
@@ -159,6 +159,17 @@ export const round2 = (v: number): string => {
 // Shared formatting for UI (card chips, detail rows).
 export const formatCpuCores = (v: string): string => round2(parseCpuCores(v, 0));
 export const formatMemoryGiB = (v: string): string => `${round2(parseMemoryGi(v, 0))} ${strings.common.gb}`;
+
+// The storage size a workspace's spec states, formatted. The operator records an unstated size as "0" and picks the
+// volume's size itself, so a size of zero counts as unstated.
+export function statedStorageSize(storage: StorageSpec | undefined): string | undefined {
+  return storage?.size && parseMemoryGi(storage.size, 0) > 0 ? formatMemoryGiB(storage.size) : undefined;
+}
+
+// Whether files can outlast the workspace's pod: on the workspace's own volume or on a claim it mounts.
+export function keepsFilesWhenStopped(spec: WorkspaceSpec): boolean {
+  return spec.storage !== undefined || (spec.volumes ?? []).some((volume) => Boolean(volume.persistentVolumeClaimName));
+}
 
 /**
  * Whether the `created-by` annotation identifies the current user.

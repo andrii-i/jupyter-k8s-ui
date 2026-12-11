@@ -23,6 +23,13 @@ export interface StorageSpec {
   storageClassName?: string;
 }
 
+// A volume a workspace mounts besides its own storage. Only an entry that names a claim outlasts the pod.
+export interface VolumeSpec {
+  name: string;
+  mountPath: string;
+  persistentVolumeClaimName?: string;
+}
+
 // Idle detection is app-specific and opaque to the UI — we only relay it verbatim
 // (never parse or author it). Mirrors the server's IdleDetection passthrough.
 export type IdleDetection = Record<string, unknown>;
@@ -36,6 +43,7 @@ export interface WorkspaceSpec {
   ownershipType?: OwnershipType;
   resources?: ResourceRequirements;
   storage?: StorageSpec;
+  volumes?: VolumeSpec[];
   templateRef?: { name: string; namespace?: string };
   idleShutdown?: { enabled: boolean; idleTimeoutInMinutes?: number; detection?: IdleDetection };
   podSecurityContext?: Record<string, unknown>;

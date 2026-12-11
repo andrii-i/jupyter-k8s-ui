@@ -253,8 +253,8 @@ describe('WorkspaceCard delete confirmation', () => {
   });
 
   test('names the storage without a size when the spec states none', async () => {
-    // The operator still gives such a workspace a volume, of its default size.
-    const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice', spec: { storage: { mountPath: '/data' } } }));
+    // The operator records an unstated size as "0" and gives the workspace a volume of its default size.
+    const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice', spec: { storage: { size: '0', mountPath: '/data' } } }));
     expect(dialog.textContent).toContain('Are you sure you want to delete "Test WS" in default? Its storage is deleted with it. This action cannot be undone.');
   });
 

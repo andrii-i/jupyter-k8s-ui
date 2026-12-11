@@ -14,6 +14,8 @@ import {
   round2,
   formatCpuCores,
   formatMemoryGiB,
+  statedStorageSize,
+  keepsFilesWhenStopped,
   findTemplateByRef,
 } from './workspace';
 
@@ -270,6 +272,28 @@ describe('getStatusColor', () => {
     ['Unknown', 'default'],
   ] as const)('%s → %s', (status, expected) => {
     expect(getStatusColor(status)).toBe(expected);
+  });
+});
+
+describe('statedStorageSize', () => {
+  test.each([
+    ['a stated size', { size: '10Gi' }, '10 GiB'],
+    ['the "0" the operator records for an unstated size', { size: '0', mountPath: '/data' }, undefined],
+    ['no size field', { mountPath: '/data' }, undefined],
+    ['no storage', undefined, undefined],
+  ])('%s', (_label, storage, expected) => {
+    expect(statedStorageSize(storage)).toBe(expected);
+  });
+});
+
+describe('keepsFilesWhenStopped', () => {
+  test.each([
+    ['its own storage', { storage: { size: '10Gi' } }, true],
+    ['a mounted claim and no storage of its own', { volumes: [{ name: 'team', mountPath: '/home/jovyan/shared', persistentVolumeClaimName: 'team' }] }, true],
+    ['only a volume that names no claim', { volumes: [{ name: 'scratch', mountPath: '/scratch' }] }, false],
+    ['neither', {}, false],
+  ])('a workspace with %s', (_label, spec, expected) => {
+    expect(keepsFilesWhenStopped(spec)).toBe(expected);
   });
 });
 
