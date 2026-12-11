@@ -23,11 +23,13 @@ export interface StorageSpec {
   storageClassName?: string;
 }
 
-// A volume a workspace mounts besides its own storage. Only an entry that names a claim outlasts the pod.
+// A volume a workspace mounts besides its own storage: an existing claim, or an emptyDir that goes with the pod.
 export interface VolumeSpec {
   name: string;
   mountPath: string;
   persistentVolumeClaimName?: string;
+  emptyDir?: Record<string, unknown>;
+  readOnly?: boolean;
 }
 
 // Idle detection is app-specific and opaque to the UI — we only relay it verbatim

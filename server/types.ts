@@ -58,6 +58,7 @@ export interface K8sWorkspace {
     ownershipType?: OwnershipType;
     resources?: K8sResourceRequirements;
     storage?: Record<string, unknown>;
+    volumes?: Array<Record<string, unknown>>;
     templateRef?: { name: string; namespace?: string };
     idleShutdown?: { enabled: boolean; idleTimeoutInMinutes?: number; detection?: IdleDetection };
     podSecurityContext?: Record<string, unknown>;

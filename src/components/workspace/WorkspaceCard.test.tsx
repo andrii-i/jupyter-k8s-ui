@@ -282,7 +282,7 @@ describe('WorkspaceCard stop confirmation', () => {
   test('Stop asks first, saying what ends and that the storage is kept, and Cancel sends no request', async () => {
     const dialog = await openStopDialog(makeWorkspace({ owner: 'alice', spec: { storage: { size: '10Gi' } } }));
     expect(dialog.textContent).toContain(
-      'Stop workspace "Test WS" in default? Everything running in it will be terminated, including kernels and terminals. Files in its storage are kept.',
+      'Stop workspace "Test WS" in default? Everything running in it will be terminated, including kernels and terminals. Only files in its storage are kept.',
     );
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));

@@ -157,20 +157,20 @@ export const strings = {
     // Stop dialog
     stopTitle: 'Stop Workspace',
     // Stopping removes the workspace's pod, so only files on a volume outlast it.
-    stopMessage: (name: string, namespace: string | undefined, hasStorage: boolean) =>
+    stopMessage: (name: string, namespace: string, keepsFiles: boolean) =>
       [
-        namespace ? `Stop workspace "${name}" in ${namespace}?` : `Stop workspace "${name}"?`,
+        `Stop workspace "${name}" in ${namespace}?`,
         'Everything running in it will be terminated, including kernels and terminals.',
-        hasStorage ? 'Files in its storage are kept.' : 'It has no storage, so its files will be lost.',
+        keepsFiles ? 'Only files in its storage are kept.' : 'It has no storage, so its files will be lost.',
       ].join(' '),
 
     // Delete dialog
     deleteTitle: 'Delete Workspace',
     // The workspace's volume is owned by the workspace and is deleted with it. `storage` is set for a workspace with a
     // volume; its `size` is the formatted size the spec states, absent when the operator picked the size.
-    deleteMessage: (name: string, namespace?: string, storage?: { size?: string }) =>
+    deleteMessage: (name: string, namespace: string, storage?: { size?: string }) =>
       [
-        namespace ? `Are you sure you want to delete "${name}" in ${namespace}?` : `Are you sure you want to delete "${name}"?`,
+        `Are you sure you want to delete "${name}" in ${namespace}?`,
         storage && (storage.size ? `Its ${storage.size} of storage is deleted with it.` : 'Its storage is deleted with it.'),
         'This action cannot be undone.',
       ]

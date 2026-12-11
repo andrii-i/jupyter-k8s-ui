@@ -166,9 +166,10 @@ export function statedStorageSize(storage: StorageSpec | undefined): string | un
   return storage?.size && parseMemoryGi(storage.size, 0) > 0 ? formatMemoryGiB(storage.size) : undefined;
 }
 
-// Whether files can outlast the workspace's pod: on the workspace's own volume or on a claim it mounts.
+// Whether files written in the workspace can outlast its pod: on the workspace's own volume, or on a claim it mounts
+// read-write.
 export function keepsFilesWhenStopped(spec: WorkspaceSpec): boolean {
-  return spec.storage !== undefined || (spec.volumes ?? []).some((volume) => Boolean(volume.persistentVolumeClaimName));
+  return spec.storage !== undefined || (spec.volumes ?? []).some((volume) => Boolean(volume.persistentVolumeClaimName) && !volume.readOnly);
 }
 
 /**
