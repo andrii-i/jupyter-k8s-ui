@@ -108,7 +108,6 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
             </IconButton>
           </Stack>
 
-          {/* The status on its own line, so it does not read as one attribute among the chips below. */}
           <Box sx={{ mb: 1.5 }}>
             <StatusIndicator status={workspaceStatus} label={statusLabel} title={statusTitle} />
           </Box>

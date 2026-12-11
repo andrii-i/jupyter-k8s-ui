@@ -10,8 +10,7 @@ interface StopWorkspaceDialogProps {
   onClose: () => void;
 }
 
-// The confirmation behind a Stop button. The stop request goes out on Confirm only, and the dialog stays open with
-// Confirm disabled until the request is answered.
+// The confirmation behind a Stop button; the stop request goes out on Confirm only.
 export function StopWorkspaceDialog({ workspace, open, onClose }: StopWorkspaceDialogProps) {
   const stopMutation = useStopWorkspace();
   const { metadata, spec } = workspace;

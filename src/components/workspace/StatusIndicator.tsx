@@ -5,17 +5,16 @@ import { getStatusColor, type WorkspaceStatus } from '../../utils';
 interface StatusIndicatorProps {
   status: WorkspaceStatus;
   label: string;
-  // What a hover adds to the label, the reason behind a failed start for one.
+  // Shown on hover: the condition's message, such as why a start failed.
   title?: string;
 }
 
-// A workspace's status as a colored dot and a word, the same on the card and on the detail page. End-to-end tests
-// find the status by the test id.
+// End-to-end tests find the status by the test id.
 export function StatusIndicator({ status, label, title }: StatusIndicatorProps) {
   const color = getStatusColor(status);
   return (
     <Stack direction="row" alignItems="center" gap={1} title={title} data-testid="workspace-status">
-      <Circle sx={{ fontSize: 10, color: color === 'default' ? 'text.disabled' : `${color}.main` }} aria-hidden="true" />
+      <Circle sx={{ fontSize: 10, color: color === 'default' ? 'text.disabled' : `${color}.main` }} />
       <Typography variant="body2" fontWeight={500} component="span">
         {label}
       </Typography>
