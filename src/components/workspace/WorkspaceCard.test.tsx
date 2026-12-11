@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../../test-utils';
 
 const getClusterAccess = mock(async () => makeClusterAccess());
+const stopWorkspace = mock(async (name: string) => ({ name }));
 
 // Leaf-mock the API client (the pattern every suite here uses) and run the real hooks
 // against it. Mocking the ../../api or ../../context barrels instead leaks into every
@@ -13,7 +14,7 @@ const getClusterAccess = mock(async () => makeClusterAccess());
 mock.module('../../api/client', () => ({
   apiClient: {
     startWorkspace: mock(async () => ({})),
-    stopWorkspace: mock(async () => ({})),
+    stopWorkspace,
     deleteWorkspace: mock(async () => ({})),
     getClusterAccess,
   },
@@ -261,6 +262,63 @@ describe('WorkspaceCard delete confirmation', () => {
     const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice' }));
     expect(dialog.textContent).toContain('Are you sure you want to delete "Test WS" in default? This action cannot be undone.');
     expect(dialog.textContent).not.toContain('storage');
+  });
+});
+
+describe('WorkspaceCard stop confirmation', () => {
+  async function openStopDialog(ws: ReturnType<typeof makeWorkspace>) {
+    await renderCard(ws);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^stop$/i }));
+    });
+    return screen.getByRole('dialog');
+  }
+  const stopRequests = () => stopWorkspace.mock.calls.map(([name]) => name);
+
+  beforeEach(() => {
+    stopWorkspace.mockClear();
+  });
+
+  test('Stop asks first, saying what ends and that the storage is kept, and Cancel sends no request', async () => {
+    const dialog = await openStopDialog(makeWorkspace({ owner: 'alice', spec: { storage: { size: '10Gi' } } }));
+    expect(dialog.textContent).toContain(
+      'Stop workspace "Test WS" in default? Everything running in it will be terminated, including kernels and terminals. Files in its storage are kept.',
+    );
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
+    expect(stopRequests()).toEqual([]);
+  });
+
+  test('a workspace without storage is told that its files will be lost', async () => {
+    const dialog = await openStopDialog(makeWorkspace({ owner: 'alice' }));
+    expect(dialog.textContent).toContain('It has no storage, so its files will be lost.');
+    expect(dialog.textContent).not.toContain('are kept');
+  });
+
+  test('Confirm sends one stop request, stays disabled until it is answered, and the dialog closes on the answer', async () => {
+    let answer!: () => void;
+    stopWorkspace.mockImplementationOnce(
+      (name: string) =>
+        new Promise((resolve) => {
+          answer = () => resolve({ name });
+        }),
+    );
+    const dialog = await openStopDialog(makeWorkspace({ owner: 'alice' }));
+    const confirm = within(dialog).getByRole('button', { name: 'Stop' }) as HTMLButtonElement;
+    await act(async () => {
+      fireEvent.click(confirm);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(confirm.disabled).toBe(true);
+    await act(async () => {
+      fireEvent.click(confirm);
+      answer();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
+    expect(stopRequests()).toEqual(['test-ws']);
   });
 });
 

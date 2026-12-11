@@ -154,6 +154,16 @@ export const strings = {
     advancedDiscardMessage: 'Switching back to the simple form will discard your YAML changes. Continue?',
     advancedDiscardConfirm: 'Discard & switch',
 
+    // Stop dialog
+    stopTitle: 'Stop Workspace',
+    // Stopping removes the workspace's pod, so only files on the workspace's volume outlast it.
+    stopMessage: (name: string, namespace: string | undefined, hasStorage: boolean) =>
+      [
+        namespace ? `Stop workspace "${name}" in ${namespace}?` : `Stop workspace "${name}"?`,
+        'Everything running in it will be terminated, including kernels and terminals.',
+        hasStorage ? 'Files in its storage are kept.' : 'It has no storage, so its files will be lost.',
+      ].join(' '),
+
     // Delete dialog
     deleteTitle: 'Delete Workspace',
     // The workspace's volume is owned by the workspace and is deleted with it. `storage` is set for a workspace with a

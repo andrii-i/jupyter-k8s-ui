@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNamespacedNavigate, useRemoteAccessActions } from '../hooks';
 import { NamespacedLink } from '../components';
@@ -17,7 +18,7 @@ import {
   Schedule,
   Info,
 } from '@mui/icons-material';
-import { useWorkspace, useStartWorkspace, useStopWorkspace } from '../api';
+import { useWorkspace, useStartWorkspace } from '../api';
 import { useAuth } from '../context';
 import {
   isOwner as checkIsOwner,
@@ -32,6 +33,7 @@ import {
 import { RemoteAccessControls, RemoteAccessDialog } from '../components/workspace/RemoteAccess';
 import { remoteAccessReason } from '../components/workspace/remoteAccessReason';
 import { StatusIndicator } from '../components/workspace/StatusIndicator';
+import { StopWorkspaceDialog } from '../components/workspace/StopWorkspaceDialog';
 import type { Workspace, WorkspaceCondition } from '../types';
 import { strings, ACCELERATOR_LABELS } from '../constants';
 import styles from './WorkspaceDetail.module.css';
@@ -113,7 +115,7 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
   const navigate = useNamespacedNavigate();
   const { user } = useAuth();
   const startMutation = useStartWorkspace();
-  const stopMutation = useStopWorkspace();
+  const [stopDialogOpen, setStopDialogOpen] = useState(false);
   const remote = useRemoteAccessActions(workspace);
   const sshOffered = !remote.isLoading && remote.state === 'ssh';
   const remoteReason = remoteAccessReason(workspace, remote);
@@ -127,7 +129,6 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
   const canOpen = canOpenInBrowser(workspace, user?.k8sUser);
 
   const handleStart = () => startMutation.mutate(workspace.metadata.name);
-  const handleStop = () => stopMutation.mutate(workspace.metadata.name);
   const handleOpen = () => {
     if (accessURL) window.open(accessURL, '_blank');
   };
@@ -161,7 +162,7 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
           )}
           {ownerMatch &&
             (isRunning ? (
-              <Button variant="outlined" startIcon={<Stop />} onClick={handleStop} disabled={stopMutation.isPending}>
+              <Button variant="outlined" startIcon={<Stop />} onClick={() => setStopDialogOpen(true)}>
                 {strings.workspace.stop}
               </Button>
             ) : (
@@ -285,6 +286,7 @@ function WorkspaceDetailContent({ workspace }: { workspace: Workspace }) {
         </Box>
       </Stack>
       <RemoteAccessDialog workspace={workspace} actions={remote} />
+      {ownerMatch && <StopWorkspaceDialog workspace={workspace} open={stopDialogOpen} onClose={() => setStopDialogOpen(false)} />}
     </Box>
   );
 }

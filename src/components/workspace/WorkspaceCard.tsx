@@ -3,10 +3,11 @@ import { PlayArrow, Stop, OpenInNew, MoreVert, Delete, Speed, Memory, DeveloperB
 import { useState } from 'react';
 import { useCopyToClipboard, useNamespacedNavigate, useRemoteAccessActions } from '../../hooks';
 import type { Workspace } from '../../types';
-import { useStartWorkspace, useStopWorkspace, useDeleteWorkspace } from '../../api';
+import { useStartWorkspace, useDeleteWorkspace } from '../../api';
 import { useAuth } from '../../context';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { StatusIndicator } from './StatusIndicator';
+import { StopWorkspaceDialog } from './StopWorkspaceDialog';
 import {
   getWorkspaceStatus,
   getWorkspaceStatusLabel,
@@ -33,8 +34,8 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   const navigate = useNamespacedNavigate();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [stopDialogOpen, setStopDialogOpen] = useState(false);
   const startMutation = useStartWorkspace();
-  const stopMutation = useStopWorkspace();
   const deleteMutation = useDeleteWorkspace();
 
   const { metadata, spec, status } = workspace;
@@ -79,7 +80,6 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   };
 
   const handleStart = () => startMutation.mutate(metadata.name);
-  const handleStop = () => stopMutation.mutate(metadata.name);
   const handleCancelDelete = () => setDeleteDialogOpen(false);
 
   return (
@@ -169,7 +169,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           )}
           {ownerMatch &&
             (isRunning ? (
-              <Button size="small" startIcon={<Stop fontSize="small" />} onClick={handleStop} disabled={stopMutation.isPending} color="secondary">
+              <Button size="small" startIcon={<Stop fontSize="small" />} onClick={() => setStopDialogOpen(true)} color="secondary">
                 {strings.workspace.stop}
               </Button>
             ) : (
@@ -234,6 +234,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           isLoading={deleteMutation.isPending}
         />
       )}
+      {ownerMatch && <StopWorkspaceDialog workspace={workspace} open={stopDialogOpen} onClose={() => setStopDialogOpen(false)} />}
     </>
   );
 }

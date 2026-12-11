@@ -1,11 +1,12 @@
 import { describe, test, expect, mock, beforeEach, spyOn } from 'bun:test';
-import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, act, fireEvent, waitFor, within } from '@testing-library/react';
 import { Routes, Route } from 'react-router-dom';
 import { TestProviders, makeWorkspace, makeQueryClient, makeClusterAccess } from '../test-utils';
 import { ApiError } from '../api/auth-interceptor';
 import type { Workspace } from '../types';
 
 const getClusterAccess = mock(async () => makeClusterAccess());
+const stopWorkspace = mock(async (name: string) => ({ name }));
 
 // Leaf-mock the API client, the pattern every suite here uses (see WorkspaceCard.test.tsx).
 let workspace: Workspace;
@@ -13,7 +14,7 @@ mock.module('../api/client', () => ({
   apiClient: {
     getWorkspace: mock(async () => workspace),
     startWorkspace: mock(async () => ({})),
-    stopWorkspace: mock(async () => ({})),
+    stopWorkspace,
     getClusterAccess,
   },
 }));
@@ -206,5 +207,33 @@ describe('WorkspaceDetail remote access row', () => {
       fireEvent.click(button);
     });
     expect(await navigator.clipboard.readText()).toBe('ssh test-ws.team-b.eks-demo.jk8s');
+  });
+});
+
+describe('WorkspaceDetail stop confirmation', () => {
+  test('Stop asks first: Cancel sends no request and Confirm sends one', async () => {
+    stopWorkspace.mockClear();
+    await renderDetail(makeWorkspace({ owner: 'alice', spec: { storage: { size: '10Gi' } } }));
+    const stop = await screen.findByRole('button', { name: 'Stop' });
+    await act(async () => {
+      fireEvent.click(stop);
+    });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).toContain('Stop workspace "Test WS" in default?');
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
+    expect(stopWorkspace).toHaveBeenCalledTimes(0);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop' }));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
+    expect(stopWorkspace.mock.calls.map(([name]) => name)).toEqual(['test-ws']);
   });
 });
