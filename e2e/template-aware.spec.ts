@@ -54,7 +54,7 @@ test.describe('Template-aware simple create + edit', () => {
     // Stop first — edit requires a Stopped workspace (owner + Stopped guard).
     await page.goto(`/workspace/${WS_NAME}`);
     await expect(page.getByRole('heading', { name: WS_NAME })).toBeVisible({ timeout: 10_000 });
-    await stopAndConfirm(page, page);
+    await stopAndConfirm(page);
     await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
 
     // Go to the edit page — it defaults to the simple (slider) editor.

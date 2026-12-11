@@ -116,8 +116,8 @@ export async function waitForCardStatusByName(page: Page, name: string, text: st
   await waitForCardStatus(page, cardByName(page, name), text);
 }
 
-/** Click Stop in `scope`, a card or the detail page, and confirm in the dialog that asks first. */
-export async function stopAndConfirm(page: Page, scope: Page | Locator) {
+/** Click Stop in `scope`, a card or by default the page, and confirm in the dialog that asks first. */
+export async function stopAndConfirm(page: Page, scope: Page | Locator = page) {
   await scope.getByRole('button', { name: /^stop$/i }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: /^stop$/i }).click();

@@ -77,7 +77,7 @@ test.describe('Idle-override drift on edit', () => {
   test('drift the template to REQUIRE idle, then editing conforms enabled→on and saves', async ({ page }) => {
     // Stop first — edit requires a Stopped workspace.
     await page.goto(`/workspace/${WS_NAME}`);
-    await stopAndConfirm(page, page);
+    await stopAndConfirm(page);
     await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
 
     // Flip the template: idle is now REQUIRED (allow:false) with an enabled default. The

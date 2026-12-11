@@ -74,7 +74,7 @@ test.describe('Workspace CRUD', () => {
     await expect(dialog).toContainText(`Stop workspace "${WS_NAME}"`);
     await dialog.getByRole('button', { name: /cancel/i }).click();
     await expect(dialog).toBeHidden();
-    await expect(card.getByText('Running', { exact: true })).toBeVisible();
+    expect(kubectlGet(`workspace ${WS_NAME}`, '{.spec.desiredStatus}')).toBe('Running');
 
     await stopAndConfirm(page, card);
 
@@ -123,14 +123,16 @@ test.describe('Workspace CRUD', () => {
     await expect(page.getByTestId('workspace-status')).toHaveText('Running', { timeout: 30_000 });
   });
 
-  test('stops and starts from detail page', { timeout: 120_000 }, async ({ page }) => {
+  test('stops and starts from detail page', async ({ page }) => {
+    // The stop and the start may each take 45 s, more than the default 60 s for a test.
+    test.setTimeout(120_000);
     await page.goto(`/workspace/${WS_NAME}`);
 
     // Wait for page to load
     await expect(page.getByRole('heading', { name: WS_NAME })).toBeVisible({ timeout: 10_000 });
 
     // Stop from detail page
-    await stopAndConfirm(page, page);
+    await stopAndConfirm(page);
     await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
 
     // Start from detail page — cold start can take longer in CI

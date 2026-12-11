@@ -126,7 +126,7 @@ test.describe('Template selection', () => {
     // Stop first — edit requires a Stopped workspace.
     await page.goto(`/workspace/${ALT_WS}`);
     await expect(page.getByRole('heading', { name: ALT_WS })).toBeVisible({ timeout: 10_000 });
-    await stopAndConfirm(page, page);
+    await stopAndConfirm(page);
     await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
 
     // Simple edit: the template is shown read-only (no combobox to change it). The locked
@@ -197,7 +197,7 @@ test.describe('Template selection', () => {
 
     // --- (b) Edit: toggle idle back ON ---
     // Stop first — edit requires a Stopped workspace.
-    await stopAndConfirm(page, page);
+    await stopAndConfirm(page);
     await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
 
     await page.goto(`/workspace/${IDLE_WS}/edit`);
