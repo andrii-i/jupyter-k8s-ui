@@ -297,7 +297,7 @@ describe('WorkspaceCard stop confirmation', () => {
     expect(dialog.textContent).not.toContain('are kept');
   });
 
-  test('Confirm sends one stop request, stays disabled until it is answered, and the dialog closes on the answer', async () => {
+  test('Confirm sends one stop request: the dialog stays open and disabled until the answer, and a click while it closes sends nothing', async () => {
     let answer!: () => void;
     stopWorkspace.mockImplementationOnce(
       (name: string) =>
@@ -309,14 +309,16 @@ describe('WorkspaceCard stop confirmation', () => {
     const confirm = within(dialog).getByRole('button', { name: 'Stop' }) as HTMLButtonElement;
     await act(async () => {
       fireEvent.click(confirm);
-      await new Promise((r) => setTimeout(r, 0));
+      // Longer than the dialog's exit, so a dialog that closed on the click would be gone by now.
+      await new Promise((r) => setTimeout(r, 300));
     });
-    expect(confirm.disabled).toBe(true);
+    expect(confirm.isConnected && confirm.disabled).toBe(true);
     await act(async () => {
-      fireEvent.click(confirm);
       answer();
       await new Promise((r) => setTimeout(r, 0));
     });
+    // The answered dialog is still on screen while it fades out.
+    fireEvent.click(confirm);
     await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
     expect(stopRequests()).toEqual(['test-ws']);
   });

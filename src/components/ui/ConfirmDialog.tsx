@@ -35,7 +35,8 @@ export function ConfirmDialog({
         <Button onClick={onCancel} variant="outlined" disabled={isLoading}>
           {cancelLabel}
         </Button>
-        <Button onClick={onConfirm} variant="contained" color={isDestructive ? 'error' : 'primary'} disabled={isLoading}>
+        {/* The dialog stays clickable while it fades out; a click then confirms nothing. */}
+        <Button onClick={open ? onConfirm : undefined} variant="contained" color={isDestructive ? 'error' : 'primary'} disabled={isLoading}>
           {isLoading ? loadingLabel : confirmLabel}
         </Button>
       </DialogActions>
