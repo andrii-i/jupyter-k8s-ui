@@ -5,6 +5,15 @@
   border: 1px solid var(--color-divider);
 }
 
+/* A deeper shadow marks the card under the pointer. The card stays in place, so its name and buttons do not move
+   under the pointer; MUI's own transition on the card eases the shadow. */
+.card:hover {
+  box-shadow:
+    0px 8px 16px -4px var(--color-primary-8),
+    0px 4px 8px 0px rgba(0, 0, 0, 0.06),
+    0px 2px 4px 0px rgba(0, 0, 0, 0.04);
+}
+
 .cardContent {
   flex: 1;
   padding: 24px;
