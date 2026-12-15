@@ -93,7 +93,7 @@ test.describe('Remote access over SSH', () => {
     await expect(page.getByRole('link', { name: /open in/i })).toHaveCount(0);
   });
 
-  // The VS Code and Kiro logo files carry element ids. Inlined, the card's editor buttons and the dialog's would repeat them.
+  // The VS Code and Kiro logo files carry element ids. Inlined, the card's VS Code button and the dialog's would repeat them.
   test('with the setup dialog open over the SSH card, no element id appears twice in the page and each logo copy finds its definition', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: /all/i }).click();
@@ -107,10 +107,14 @@ test.describe('Remote access over SSH', () => {
       return [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
     });
     expect(repeated).toEqual([]);
-    // A reference whose definition is not in the page has no width. Each place holds two: its VS Code and Kiro buttons.
-    for (const place of [card, dialog]) {
+    // A reference whose definition is not in the page has no width. The card holds one, on its VS Code button, and the
+    // dialog two, on its VS Code and Kiro buttons.
+    for (const [place, expected] of [
+      [card, [true]],
+      [dialog, [true, true]],
+    ] as const) {
       const widths = await place.locator('use').evaluateAll((copies) => copies.map((copy) => copy.getBoundingClientRect().width > 0));
-      expect(widths).toEqual([true, true]);
+      expect(widths).toEqual(expected);
     }
   });
 
