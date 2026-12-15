@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Button, ButtonGroup, Dialog, DialogActions, DialogContent, DialogTitle, Link, ListItemIcon, Menu, MenuItem, Stack, Typography } from '@mui/material';
-import { ArrowDropDown } from '@mui/icons-material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, ListItemIcon, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
+import { KeyboardArrowDown } from '@mui/icons-material';
 import type { Workspace } from '../../types';
 import { strings, EDITORS, EDITOR_INFO } from '../../constants';
 import type { Editor } from '../../constants';
@@ -68,39 +70,70 @@ function EditorButtons({ actions, alias, size = 'small' }: EditorButtonsProps) {
   );
 }
 
-// The editors as one control for the card footer: the button opens the editor the plugin opens by default, and the
-// arrow lists the others. A click on either also opens the setup dialog, as a click on an editor button does.
+const tint = (factor: number) => (theme: Theme) => alpha(theme.palette.primary.main, theme.palette.action.hoverOpacity * factor);
+
+// The label and the arrow are two text buttons with a 1px seam. A pointer over either tints both and the one under it
+// more, so the two targets show before a click; the arrow stays tinted while its menu is open.
+const SPLIT_SX = {
+  display: 'inline-flex',
+  alignItems: 'stretch',
+  '&:hover > .MuiButton-root, &:has(> button[aria-expanded="true"]) > a': { backgroundColor: tint(1) },
+  '& > .MuiButton-root:hover, & > button[aria-expanded="true"]': { backgroundColor: tint(2.5) },
+  '& > a': { paddingRight: '2px', borderTopRightRadius: 0, borderBottomRightRadius: 0 },
+  '& > button': { minWidth: 24, paddingLeft: 0, paddingRight: 0, marginLeft: '1px', borderTopLeftRadius: 0, borderBottomLeftRadius: 0 },
+} as const;
+
+// MUI draws the start icon of a small button at 18px. The logo sits in a box of that size, so the label starts where
+// the labels of the footer's other buttons do.
+const START_ICON_BOX_SX = { width: 18, height: 18, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' } as const;
+
+// A menu entry is padded by 16px and the button's logo starts 5px in. The menu starts the difference left of the
+// control, so the logos and labels of its entries line up with the button's.
+const MENU_OVERHANG = 11;
+
+// The editors as one control for the card footer: a text button like the footer's others opens the editor the plugin
+// opens by default, and the arrow next to it lists the rest. A click on either also opens the setup dialog, as a click
+// on an editor button does.
 export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessActions; alias: string }) {
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [main, ...others] = editorOrder(DEFAULT_OPEN_EDITOR);
   return (
     <>
-      <ButtonGroup size="small" variant="outlined" color="inherit">
+      <Box component="span" sx={SPLIT_SX}>
         <Button
           component="a"
+          size="small"
+          color="primary"
           href={editorRemoteLink(main, alias, actions.folder)}
           onClick={() => actions.openDialog(main)}
-          startIcon={editorIcon(main, 16)}
-          sx={EDITOR_BUTTON_SX}
+          startIcon={
+            <Box component="span" sx={START_ICON_BOX_SX}>
+              {editorIcon(main, 14)}
+            </Box>
+          }
         >
           {strings.remote.openIn(EDITOR_INFO[main].name)}
         </Button>
-        <Button
-          aria-label={strings.remote.otherEditors}
-          aria-haspopup="menu"
-          aria-expanded={menuAnchor !== null}
-          onClick={(event) => setMenuAnchor(event.currentTarget)}
-          sx={{ ...EDITOR_BUTTON_SX, px: 0.25, '&.MuiButtonGroup-grouped': { minWidth: 30 } }}
-        >
-          <ArrowDropDown fontSize="small" />
-        </Button>
-      </ButtonGroup>
+        <Tooltip title={strings.remote.otherEditors} placement="top">
+          <Button
+            size="small"
+            color="primary"
+            aria-label={strings.remote.otherEditors}
+            aria-haspopup="menu"
+            aria-expanded={menuAnchor !== null}
+            onClick={(event) => setMenuAnchor(event.currentTarget.parentElement)}
+          >
+            <KeyboardArrowDown sx={{ fontSize: 18 }} />
+          </Button>
+        </Tooltip>
+      </Box>
       <Menu
         anchorEl={menuAnchor}
         open={menuAnchor !== null}
         onClose={() => setMenuAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: -4, horizontal: MENU_OVERHANG }}
+        slotProps={{ paper: { sx: { minWidth: (menuAnchor?.offsetWidth ?? 0) + MENU_OVERHANG } } }}
       >
         {others.map((editor) => (
           <MenuItem
@@ -111,8 +144,9 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
               setMenuAnchor(null);
               actions.openDialog(editor);
             }}
+            sx={{ '& .MuiListItemIcon-root': { minWidth: 24 } }}
           >
-            <ListItemIcon>{editorIcon(editor, 18)}</ListItemIcon>
+            <ListItemIcon>{editorIcon(editor, 14)}</ListItemIcon>
             <Typography variant="body2">{strings.remote.openIn(EDITOR_INFO[editor].name)}</Typography>
           </MenuItem>
         ))}
