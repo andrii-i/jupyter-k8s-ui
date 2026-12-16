@@ -61,3 +61,13 @@
 [data-theme='dark'] .actions {
   background-color: rgba(255, 255, 255, 0.02);
 }
+
+/* The open controls end the footer, so the buttons before them start at the same place on every card. */
+.open {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}

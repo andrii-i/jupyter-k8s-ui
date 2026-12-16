@@ -101,53 +101,6 @@ describe('WorkspaceCard', () => {
     expect(screen.getByText('Starting')).toBeDefined();
   });
 
-  test('shows stop button when owner + running', async () => {
-    const ws = makeWorkspace({ owner: 'alice' });
-    await renderCard(ws);
-    expect(screen.getByRole('button', { name: /stop/i })).toBeDefined();
-  });
-
-  test('shows start button when owner + stopped', async () => {
-    const ws = makeWorkspace({
-      owner: 'alice',
-      spec: { desiredStatus: 'Stopped', displayName: 'T', image: 'i', accessType: 'Public', ownershipType: 'OwnerOnly' },
-      status: { accessURL: '', conditions: [] },
-    });
-    await renderCard(ws);
-    expect(screen.getByRole('button', { name: /start/i })).toBeDefined();
-  });
-
-  test('hides start/stop buttons for non-owner', async () => {
-    const ws = makeWorkspace({ owner: 'bob' });
-    await renderCard(ws);
-    expect(screen.queryByRole('button', { name: /^stop$/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^start$/i })).toBeNull();
-  });
-
-  test('shows Open button when running + available + public', async () => {
-    const ws = makeWorkspace({ owner: 'bob' }); // not owner but public
-    await renderCard(ws);
-    expect(screen.getByRole('button', { name: /open/i })).toBeDefined();
-  });
-
-  test('hides Open button for non-owner on OwnerOnly workspace', async () => {
-    const ws = makeWorkspace({
-      owner: 'bob',
-      spec: { accessType: 'OwnerOnly', desiredStatus: 'Running', displayName: 'T', image: 'i', ownershipType: 'OwnerOnly' },
-    });
-    await renderCard(ws);
-    expect(screen.queryByRole('button', { name: /open/i })).toBeNull();
-  });
-
-  test('hides Open button when workspace is not available', async () => {
-    const ws = makeWorkspace({
-      owner: 'alice',
-      status: { accessURL: 'https://ws.example.com', conditions: [] },
-    });
-    await renderCard(ws);
-    expect(screen.queryByRole('button', { name: /open/i })).toBeNull();
-  });
-
   test('shows displayName when set, falls back to name', async () => {
     const ws = makeWorkspace({
       owner: 'alice',
@@ -377,6 +330,36 @@ describe('WorkspaceCard open controls', () => {
     getClusterAccess.mockClear();
   });
 
+  // The card's controls in keyboard order, by accessible name: the title, the menu button, then the footer's.
+  const controls = () =>
+    Array.from(
+      screen.getByLabelText(/^Test WS workspace,/).querySelectorAll('a, button'),
+      (control) => control.getAttribute('aria-label') ?? control.textContent,
+    );
+
+  test.each([
+    ['the owner of a running browser app', makeWorkspace({ owner: 'alice' }), ['Stop', 'Open']],
+    ['the owner of a running VS Code workspace', vscodeWorkspace(), ['Stop', 'Open in VS Code', 'Other editors']],
+    ['the owner of a browser app with the SSH route', sshWorkspace(), ['Stop', 'Open', 'Open in VS Code', 'Other editors']],
+    // An address alone does not make a workspace openable; it has to be available.
+    [
+      'the owner of a workspace that is not available yet',
+      makeWorkspace({ owner: 'alice', status: { accessURL: 'https://ws.example.com', conditions: [] } }),
+      ['Stop'],
+    ],
+    [
+      'the owner of a stopped workspace',
+      makeWorkspace({ owner: 'alice', spec: { desiredStatus: 'Stopped' }, status: { accessURL: '', conditions: [] } }),
+      ['Start', 'Edit'],
+    ],
+    ['a visitor of a Public browser app', makeWorkspace({ owner: 'bob' }), ['Open']],
+    ['a visitor of a Public VS Code workspace', vscodeWorkspace({ owner: 'bob' }), ['Open in VS Code', 'Other editors']],
+    ["a visitor of another owner's private workspace", makeWorkspace({ owner: 'bob', spec: { accessType: 'OwnerOnly' } }), []],
+  ])('%s gets Start or Stop first and the open controls last', async (_label, ws, footer) => {
+    await renderCard(ws);
+    await waitFor(() => expect(controls()).toEqual(['Test WS', 'More options', ...footer]));
+  });
+
   test("a browser app with the SSH route: the web Open, the default editor's button with the other editors under its arrow, and a menu with the copy and the setup entries before Delete", async () => {
     await renderCard(sshWorkspace());
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
@@ -388,13 +371,6 @@ describe('WorkspaceCard open controls', () => {
     await openKebab();
     expect(screen.getByText('Remote access')).toBeDefined();
     expect(menuEntries()).toEqual(['View details', 'Copy SSH command', 'Setup instructions', 'Delete']);
-  });
-
-  test('an app without a browser UI: the editor control and no web Open', async () => {
-    await renderCard(vscodeWorkspace());
-    expect(await screen.findByRole('link', { name: 'Open in VS Code' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Other editors' })).toBeDefined();
-    expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
   });
 
   test('a click on the VS Code button opens its dialog, whose open command names the context and no editor', async () => {

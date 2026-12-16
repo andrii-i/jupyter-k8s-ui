@@ -153,17 +153,6 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
         </CardContent>
 
         <Box className={styles.actions}>
-          {canOpen && (
-            <Button size="small" startIcon={<OpenInNew fontSize="small" />} onClick={handleOpen} color="primary">
-              {strings.workspace.open}
-            </Button>
-          )}
-          {remote.alias !== undefined && <EditorSplitButton actions={remote} alias={remote.alias} />}
-          {canEdit && (
-            <Button size="small" startIcon={<Edit fontSize="small" />} onClick={handleEdit} color="secondary">
-              {strings.workspace.edit}
-            </Button>
-          )}
           {ownerMatch &&
             (isRunning ? (
               <Button size="small" startIcon={<Stop fontSize="small" />} onClick={() => setStopDialogOpen(true)} color="secondary">
@@ -174,6 +163,21 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
                 {strings.workspace.start}
               </Button>
             ))}
+          {canEdit && (
+            <Button size="small" startIcon={<Edit fontSize="small" />} onClick={handleEdit} color="secondary">
+              {strings.workspace.edit}
+            </Button>
+          )}
+          {(canOpen || remote.alias !== undefined) && (
+            <Box className={styles.open}>
+              {canOpen && (
+                <Button size="small" startIcon={<OpenInNew fontSize="small" />} onClick={handleOpen} color="primary">
+                  {strings.workspace.open}
+                </Button>
+              )}
+              {remote.alias !== undefined && <EditorSplitButton actions={remote} alias={remote.alias} />}
+            </Box>
+          )}
         </Box>
 
         <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
