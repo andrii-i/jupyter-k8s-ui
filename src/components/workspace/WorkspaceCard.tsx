@@ -99,8 +99,17 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
                 {getAppTypeLogo(spec.appType, 36)}
               </Box>
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="h6" component="h3" noWrap sx={{ mb: 0.5 }}>
-                  <Link component={NamespacedLink} to={`/workspace/${metadata.name}`} namespace={metadata.namespace} color="inherit" underline="hover">
+                <Typography variant="h6" component="h3" sx={{ mb: 0.5 }}>
+                  {/* The link truncates a long name, not the heading: a heading that hides its overflow cuts the link's focus ring. */}
+                  <Link
+                    component={NamespacedLink}
+                    to={`/workspace/${metadata.name}`}
+                    namespace={metadata.namespace}
+                    color="inherit"
+                    underline="hover"
+                    noWrap
+                    sx={{ display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' }}
+                  >
                     {spec.displayName ?? metadata.name}
                   </Link>
                 </Typography>
