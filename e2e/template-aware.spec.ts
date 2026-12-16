@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectOnPath, stopAndConfirm, waitForCardStatus } from './test-utils';
+import { expectOnPath, stopAndConfirm, waitForCardStatus, waitForDetailStatus } from './test-utils';
 
 // Template-aware simple create + simple edit, exercised against the real cluster with the
 // e2e template fixtures. The `default` fixture (e2e/fixtures/default-template.yaml) is the
@@ -55,7 +55,7 @@ test.describe('Template-aware simple create + edit', () => {
     await page.goto(`/workspace/${WS_NAME}`);
     await expect(page.getByRole('heading', { name: WS_NAME })).toBeVisible({ timeout: 10_000 });
     await stopAndConfirm(page);
-    await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
+    await waitForDetailStatus(page, 'Stopped');
 
     // Go to the edit page — it defaults to the simple (slider) editor.
     await page.goto(`/workspace/${WS_NAME}/edit`);

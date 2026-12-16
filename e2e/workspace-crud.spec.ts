@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectOnPath, kubectlGet, stopAndConfirm, waitForCardStatus, waitForCardGone } from './test-utils';
+import { expectOnPath, kubectlGet, stopAndConfirm, waitForCardStatus, waitForCardGone, waitForDetailStatus } from './test-utils';
 
 // Unique prefix per test run to avoid collisions
 const RUN_ID = `e2e-${Date.now()}`;
@@ -120,7 +120,7 @@ test.describe('Workspace CRUD', () => {
     await expect(page.getByText('Conditions')).toBeVisible();
     await expect(page.getByText('Information')).toBeVisible();
     // The list, where every card has a status, stays on screen until the detail page has loaded.
-    await expect(page.getByTestId('workspace-status')).toHaveText('Running', { timeout: 30_000 });
+    await waitForDetailStatus(page, 'Running', 30_000);
   });
 
   test('stops and starts from detail page', async ({ page }) => {
@@ -133,11 +133,11 @@ test.describe('Workspace CRUD', () => {
 
     // Stop from detail page
     await stopAndConfirm(page);
-    await expect(page.getByTestId('workspace-status')).toHaveText('Stopped', { timeout: 45_000 });
+    await waitForDetailStatus(page, 'Stopped');
 
     // Start from detail page — cold start can take longer in CI
     await page.getByRole('button', { name: /start/i }).click();
-    await expect(page.getByTestId('workspace-status')).toHaveText('Running', { timeout: 45_000 });
+    await waitForDetailStatus(page, 'Running');
   });
 
   test('deletes a workspace', async ({ page }) => {

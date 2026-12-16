@@ -116,6 +116,11 @@ export async function waitForCardStatusByName(page: Page, name: string, text: st
   await waitForCardStatus(page, cardByName(page, name), text);
 }
 
+/** Wait until the detail page shows `text` as the workspace's status. */
+export async function waitForDetailStatus(page: Page, text: string, timeout = 45_000) {
+  await expect(page.getByTestId('workspace-status')).toHaveText(text, { timeout });
+}
+
 /** Click Stop in `scope`, a card or by default the page, and confirm in the dialog that asks first. */
 export async function stopAndConfirm(page: Page, scope: Page | Locator = page) {
   await scope.getByRole('button', { name: /^stop$/i }).click();
