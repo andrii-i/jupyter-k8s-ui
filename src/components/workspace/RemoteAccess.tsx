@@ -95,7 +95,9 @@ const MENU_OVERHANG = 11;
 // opens by default, and the arrow next to it lists the rest. A click on either also opens the setup dialog, as a click
 // on an editor button does.
 export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessActions; alias: string }) {
+  // The anchor outlives the open flag, so the menu keeps its width while it closes.
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [main, ...others] = editorOrder(DEFAULT_OPEN_EDITOR);
   return (
     <>
@@ -120,8 +122,11 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
             color="primary"
             aria-label={strings.remote.otherEditors}
             aria-haspopup="menu"
-            aria-expanded={menuAnchor !== null}
-            onClick={(event) => setMenuAnchor(event.currentTarget.parentElement)}
+            aria-expanded={menuOpen}
+            onClick={(event) => {
+              setMenuAnchor(event.currentTarget.parentElement);
+              setMenuOpen(true);
+            }}
           >
             <KeyboardArrowDown sx={{ fontSize: 18 }} />
           </Button>
@@ -129,8 +134,8 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
       </Box>
       <Menu
         anchorEl={menuAnchor}
-        open={menuAnchor !== null}
-        onClose={() => setMenuAnchor(null)}
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
         transformOrigin={{ vertical: -4, horizontal: MENU_OVERHANG }}
         slotProps={{ paper: { sx: { minWidth: (menuAnchor?.offsetWidth ?? 0) + MENU_OVERHANG } } }}
@@ -141,7 +146,7 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
             component="a"
             href={editorRemoteLink(editor, alias, actions.folder)}
             onClick={() => {
-              setMenuAnchor(null);
+              setMenuOpen(false);
               actions.openDialog(editor);
             }}
             sx={{ '& .MuiListItemIcon-root': { minWidth: 24 } }}
