@@ -46,7 +46,6 @@ export const strings = {
     moreOptions: 'More options',
     openWorkspace: 'Open workspace',
     open: 'Open',
-    details: 'Details',
     start: 'Start',
     stop: 'Stop',
     edit: 'Edit',

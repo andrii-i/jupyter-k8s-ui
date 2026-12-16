@@ -41,13 +41,12 @@ const EDITOR_BUTTON_SX = {
 interface EditorButtonsProps {
   actions: RemoteAccessActions;
   alias: string;
-  size?: 'small' | 'medium';
 }
 
 // A button is a link, so the browser hands the scheme to the desktop app. Its click also opens the setup dialog,
 // since a page cannot tell whether the computer is set up; inside the open dialog it changes nothing, so the
 // keyboard focus stays on the button.
-function EditorButtons({ actions, alias, size = 'small' }: EditorButtonsProps) {
+function EditorButtons({ actions, alias }: EditorButtonsProps) {
   return (
     <>
       {EDITORS.map((editor) => (
@@ -57,10 +56,10 @@ function EditorButtons({ actions, alias, size = 'small' }: EditorButtonsProps) {
           href={editorRemoteLink(editor, alias, actions.folder)}
           aria-label={strings.remote.openIn(EDITOR_INFO[editor].name)}
           onClick={actions.dialog.open ? undefined : () => actions.openDialog(editor)}
-          size={size}
+          size="medium"
           variant="outlined"
           color="inherit"
-          startIcon={editorIcon(editor, size === 'small' ? 16 : 18)}
+          startIcon={editorIcon(editor, 18)}
           sx={EDITOR_BUTTON_SX}
         >
           {EDITOR_INFO[editor].name}
@@ -97,8 +96,8 @@ const MENU_OVERHANG = 11;
 const fitsBelow = (anchor: HTMLElement, entries: number) => window.innerHeight - anchor.getBoundingClientRect().bottom >= entries * 48 + 36;
 
 // The editors as one control for the card footer: a text button like the footer's others opens the editor the plugin
-// opens by default, and the arrow next to it lists the rest. A click on either also opens the setup dialog, as a click
-// on an editor button does.
+// opens by default, and the arrow next to it lists the rest. A click on the button or on an entry of the list also
+// opens the setup dialog, as a click on an editor button does.
 export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessActions; alias: string }) {
   // The anchor and the side outlive the open flag, so the menu keeps its place and width while it closes.
   const [menu, setMenu] = useState<{ anchor: HTMLElement; above: boolean } | null>(null);
@@ -167,11 +166,11 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
 }
 
 // The editors after their caption on one line, for the setup dialog's footer.
-export function OpenInEditors({ actions, alias, size }: EditorButtonsProps) {
+function OpenInEditors({ actions, alias }: EditorButtonsProps) {
   return (
     <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
       <WayCaption>{strings.remote.openInCaption}</WayCaption>
-      <EditorButtons actions={actions} alias={alias} size={size} />
+      <EditorButtons actions={actions} alias={alias} />
     </Stack>
   );
 }
@@ -186,7 +185,7 @@ export function RemoteAccessControls({ workspace, actions }: { workspace: Worksp
         <>
           <WayCaption>{strings.remote.openInCaption}</WayCaption>
           <Stack direction="row" gap={1} flexWrap="wrap">
-            <EditorButtons actions={actions} alias={alias} size="medium" />
+            <EditorButtons actions={actions} alias={alias} />
           </Stack>
         </>
       )}
@@ -297,7 +296,7 @@ function SetupDialog({ workspace, clusterName, alias, actions }: SetupDialogProp
             {strings.remote.openIn(editorName)}
           </Button>
         ) : (
-          <OpenInEditors actions={actions} alias={alias} size="medium" />
+          <OpenInEditors actions={actions} alias={alias} />
         )}
       </DialogActions>
     </Dialog>

@@ -10,10 +10,6 @@
   padding: 24px;
 }
 
-.statusIcon {
-  font-size: 8px !important;
-}
-
 /* App-type logo left of the title/name block: flush to the top, tinted with the theme
    color when the SVG uses fill=currentColor. Fixed square keeps rows aligned across cards. */
 .appLogo {
@@ -40,10 +36,6 @@
   color: var(--color-primary);
   border: 1px solid var(--color-primary-20);
   font-weight: 500;
-}
-
-.resourceIcon {
-  font-size: 14px;
 }
 
 .actions {
