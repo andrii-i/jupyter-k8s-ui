@@ -91,12 +91,17 @@ const START_ICON_BOX_SX = { width: 18, height: 18, display: 'inline-flex', align
 // control, so the logos and labels of its entries line up with the button's.
 const MENU_OVERHANG = 11;
 
+// MUI moves a menu that does not fit under its anchor over the anchor, so with too little room below the menu opens
+// above the control. The room it needs: MUI's tallest entry, 48px, for each entry, plus 36px for the list's padding,
+// the gap to the control and MUI's margin to the window's edge.
+const fitsBelow = (anchor: HTMLElement, entries: number) => window.innerHeight - anchor.getBoundingClientRect().bottom >= entries * 48 + 36;
+
 // The editors as one control for the card footer: a text button like the footer's others opens the editor the plugin
 // opens by default, and the arrow next to it lists the rest. A click on either also opens the setup dialog, as a click
 // on an editor button does.
 export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessActions; alias: string }) {
-  // The anchor outlives the open flag, so the menu keeps its width while it closes.
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  // The anchor and the side outlive the open flag, so the menu keeps its place and width while it closes.
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; above: boolean } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [main, ...others] = editorOrder(DEFAULT_OPEN_EDITOR);
   return (
@@ -124,7 +129,8 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={(event) => {
-              setMenuAnchor(event.currentTarget.parentElement);
+              const anchor = event.currentTarget.parentElement ?? event.currentTarget;
+              setMenu({ anchor, above: !fitsBelow(anchor, others.length) });
               setMenuOpen(true);
             }}
           >
@@ -133,12 +139,12 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
         </Tooltip>
       </Box>
       <Menu
-        anchorEl={menuAnchor}
+        anchorEl={menu?.anchor}
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        transformOrigin={{ vertical: -4, horizontal: MENU_OVERHANG }}
-        slotProps={{ paper: { sx: { minWidth: (menuAnchor?.offsetWidth ?? 0) + MENU_OVERHANG } } }}
+        anchorOrigin={{ vertical: menu?.above ? 'top' : 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: menu?.above ? 'bottom' : 'top', horizontal: MENU_OVERHANG }}
+        slotProps={{ paper: { sx: { minWidth: (menu?.anchor.offsetWidth ?? 0) + MENU_OVERHANG, mt: menu?.above ? '-4px' : '4px' } } }}
       >
         {others.map((editor) => (
           <MenuItem
