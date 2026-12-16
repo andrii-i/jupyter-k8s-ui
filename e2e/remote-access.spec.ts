@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { KIND_CLUSTER, KUBECTL, cardByName, expectOnPath, kubectlGet, stopAndConfirm, waitForCardStatus } from './test-utils';
 
 // The operator lists ssh-over-websocket for a workspace whose access strategy carries a WebSocket URL template
@@ -27,6 +27,12 @@ async function createFromTemplate(page: Page, template: RegExp, name: string) {
   return card;
 }
 
+const edges = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    return { left, right, top, bottom };
+  });
+
 test.describe('Remote access over SSH', () => {
   test.describe.configure({ mode: 'serial' });
 
@@ -45,12 +51,24 @@ test.describe('Remote access over SSH', () => {
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toContain('ssh-over-websocket');
     await expect(card.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
     await expect(card.getByRole('button', { name: /^open$/i })).toHaveCount(0);
+    // Stop starts the footer and the editor control ends it, further apart than the footer's 8px gap.
+    const control = card.getByRole('link', { name: 'Open in VS Code' });
+    expect((await edges(control)).left - (await edges(card.getByRole('button', { name: /^stop$/i }))).right).toBeGreaterThan(8);
     await card.getByRole('button', { name: 'Other editors' }).click();
     const menu = page.getByRole('menu');
     await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
     await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
+
+    // With the footer 40px above the window's bottom edge the menu opens above the control, not over it.
+    await page.setViewportSize({ width: 1280, height: Math.round((await edges(control)).bottom + 40) });
+    await card.getByRole('button', { name: 'Other editors' }).click();
+    await expect(menu).toBeVisible();
+    expect((await edges(menu)).bottom).toBeLessThanOrEqual((await edges(control)).top);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     await card.getByRole('button', { name: /more options/i }).click();
     await expect(menu.getByText('Remote access', { exact: true })).toBeVisible();
