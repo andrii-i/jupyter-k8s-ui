@@ -62,6 +62,11 @@
   background-color: rgba(255, 255, 255, 0.02);
 }
 
+/* Inset like the label of a small text button, so it starts where the buttons of the other cards do. */
+.viewOnly {
+  padding: 0 5px;
+}
+
 /* The open controls end the footer, so the buttons before them start at the same place on every card. */
 .open {
   margin-left: auto;

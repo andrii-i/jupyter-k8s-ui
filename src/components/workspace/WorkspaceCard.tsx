@@ -77,6 +77,8 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   // Advanced edit is offered only to the owner and only while Stopped, to avoid
   // mutating a live workspace's spec (for now).
   const canEdit = ownerMatch && workspaceStatus === 'Stopped';
+  // The footer has nothing for this viewer: another owner's workspace that is private, stopped or not open yet.
+  const viewOnly = !ownerMatch && !canOpen && remote.alias === undefined && !remote.isLoading;
 
   const handleDeleteConfirm = () => {
     deleteMutation.mutate(metadata.name, { onSettled: () => setDeleteDialogOpen(false) });
@@ -153,6 +155,11 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
         </CardContent>
 
         <Box className={styles.actions}>
+          {viewOnly && (
+            <Typography variant="caption" color="text.secondary" className={styles.viewOnly}>
+              {strings.workspace.viewOnly}
+            </Typography>
+          )}
           {ownerMatch &&
             (isRunning ? (
               <Button size="small" startIcon={<Stop fontSize="small" />} onClick={() => setStopDialogOpen(true)} color="secondary">

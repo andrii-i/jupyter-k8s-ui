@@ -355,9 +355,10 @@ describe('WorkspaceCard open controls', () => {
     ['a visitor of a Public browser app', makeWorkspace({ owner: 'bob' }), ['Open']],
     ['a visitor of a Public VS Code workspace', vscodeWorkspace({ owner: 'bob' }), ['Open in VS Code', 'Other editors']],
     ["a visitor of another owner's private workspace", makeWorkspace({ owner: 'bob', spec: { accessType: 'OwnerOnly' } }), []],
-  ])('%s gets Start or Stop first and the open controls last', async (_label, ws, footer) => {
+  ])('%s gets Start or Stop first and the open controls last, or "View only" in a footer without a control', async (_label, ws, footer) => {
     await renderCard(ws);
     await waitFor(() => expect(controls()).toEqual(['Test WS', 'More options', ...footer]));
+    expect(screen.queryByText('View only') !== null).toBe(footer.length === 0);
   });
 
   test("a browser app with the SSH route: the web Open, the default editor's button with the other editors under its arrow, and a menu with the copy and the setup entries before Delete", async () => {
