@@ -54,18 +54,20 @@ test.describe('Remote access over SSH', () => {
     // Stop starts the footer and the editor control ends it, further apart than the footer's 8px gap.
     const control = card.getByRole('link', { name: 'Open in VS Code' });
     expect((await edges(control)).left - (await edges(card.getByRole('button', { name: /^stop$/i }))).right).toBeGreaterThan(8);
-    await card.getByRole('button', { name: 'Other editors' }).click();
-    const menu = page.getByRole('menu');
-    await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
-    await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeHidden();
 
-    // With the footer 40px above the window's bottom edge the menu opens above the control, not over it.
+    // With the footer 40px above the window's bottom edge the menu opens above the control, not over it. It has to
+    // be the menu's first opening: while a closed menu is still fading out, the click on the arrow is retried with
+    // scrolling, which moves the control from where the window's height put it.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.setViewportSize({ width: 1280, height: Math.round((await edges(control)).bottom + 40) });
     await card.getByRole('button', { name: 'Other editors' }).click();
+    const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
-    expect((await edges(menu)).bottom).toBeLessThanOrEqual((await edges(control)).top);
+    // The open menu hides the page behind it from role locators, so the control is found with includeHidden.
+    const behindMenu = card.getByRole('link', { name: 'Open in VS Code', includeHidden: true });
+    expect((await edges(menu)).bottom).toBeLessThanOrEqual((await edges(behindMenu)).top);
+    await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
+    await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await page.setViewportSize({ width: 1280, height: 720 });
