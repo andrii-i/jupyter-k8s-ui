@@ -68,6 +68,12 @@ async function renderCard(ws: ReturnType<typeof makeWorkspace>, extra?: React.Re
   return { ...result, rerenderCard };
 }
 
+async function openKebab() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: /more options/i }));
+  });
+}
+
 beforeEach(() => {
   cleanup();
 });
@@ -176,12 +182,21 @@ describe('WorkspaceCard status detail', () => {
 });
 
 describe('WorkspaceCard navigation', () => {
-  test('the title leads to the detail page, carrying the workspace namespace', async () => {
-    // A bare /workspace/<name> would resolve the detail fetch against the cookie's
-    // namespace, 404ing when this list was reached via a ?namespace= deep link.
+  // A bare /workspace/<name> would resolve the detail fetch against the cookie's
+  // namespace, 404ing when this list was reached via a ?namespace= deep link.
+  test.each([
+    ['the title', async () => fireEvent.click(screen.getByRole('link', { name: 'Test WS' }))],
+    [
+      'View details in the menu',
+      async () => {
+        await openKebab();
+        fireEvent.click(screen.getByRole('menuitem', { name: 'View details' }));
+      },
+    ],
+  ])('%s leads to the detail page, carrying the workspace namespace', async (_label, go) => {
     const ws = makeWorkspace({ owner: 'alice', metadata: { namespace: 'team-b' } });
     await renderCard(ws, <LocationProbe />);
-    fireEvent.click(screen.getByRole('link', { name: 'Test WS' }));
+    await act(go);
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/workspace/test-ws?namespace=team-b'));
   });
 });
@@ -192,9 +207,7 @@ const TEAM_VOLUME = { name: 'team', mountPath: '/home/jovyan/shared', persistent
 describe('WorkspaceCard delete confirmation', () => {
   async function openDeleteDialog(ws: ReturnType<typeof makeWorkspace>) {
     await renderCard(ws);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /more options/i }));
-    });
+    await openKebab();
     await act(async () => {
       fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
     });
@@ -274,7 +287,8 @@ describe('WorkspaceCard stop confirmation', () => {
       answer();
       await new Promise((r) => setTimeout(r, 0));
     });
-    // The answered dialog is still on screen while it fades out.
+    // The answered dialog is still fading out, so its button takes the click.
+    expect(confirm.isConnected && !confirm.disabled).toBe(true);
     fireEvent.click(confirm);
     await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
     expect(stopRequests()).toEqual(['test-ws']);
@@ -298,12 +312,7 @@ describe('WorkspaceCard open controls', () => {
     });
   const vscodeWorkspace = (overrides: Parameters<typeof makeWorkspace>[0] = {}) => sshWorkspace({ spec: { appType: 'vscode' }, ...overrides });
 
-  async function openKebab() {
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /more options/i }));
-    });
-  }
-  // The menu's entries in order, with the link each carries.
+  // The menu's entries in order.
   const menuEntries = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
   async function openOtherEditors() {
     await act(async () => {
@@ -397,6 +406,20 @@ describe('WorkspaceCard open controls', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default --context eks-demo --remote-path /data')).toBeDefined();
     expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(atData(VSCODE));
+  });
+
+  test('the arrow says whether its menu is open, and choosing an editor closes the menu', async () => {
+    await renderCard(vscodeWorkspace());
+    const arrow = await screen.findByRole('button', { name: 'Other editors' });
+    expect(arrow.getAttribute('aria-expanded')).toBe('false');
+    await openOtherEditors();
+    expect(arrow.getAttribute('aria-expanded')).toBe('true');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Open in Cursor' }));
+    });
+    // The setup dialog now hides everything else from role queries, an open menu included.
+    await waitFor(() => expect(screen.queryByRole('menu', { hidden: true }) === null).toBe(true));
+    expect(arrow.getAttribute('aria-expanded')).toBe('false');
   });
 
   test('an editor under the arrow opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {
