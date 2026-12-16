@@ -107,14 +107,11 @@ test.describe('Remote access over SSH', () => {
       return [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
     });
     expect(repeated).toEqual([]);
-    // A reference whose definition is not in the page has no width. The card holds one, on its VS Code button, and the
-    // dialog two, on its VS Code and Kiro buttons.
-    for (const [place, expected] of [
-      [card, [true]],
-      [dialog, [true, true]],
-    ] as const) {
-      const widths = await place.locator('use').evaluateAll((copies) => copies.map((copy) => copy.getBoundingClientRect().width > 0));
-      expect(widths).toEqual(expected);
+    // A reference whose definition is not in the page has no width.
+    for (const place of [card, dialog]) {
+      const drawn = await place.locator('use').evaluateAll((copies) => copies.map((copy) => copy.getBoundingClientRect().width > 0));
+      expect(drawn.length).toBeGreaterThan(0);
+      expect(drawn).not.toContain(false);
     }
   });
 

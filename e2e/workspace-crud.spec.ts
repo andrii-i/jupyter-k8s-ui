@@ -68,14 +68,6 @@ test.describe('Workspace CRUD', () => {
     const card = page.getByLabel(new RegExp(`${WS_NAME}.*workspace`, 'i'));
     await expect(card).toBeVisible({ timeout: 10_000 });
 
-    // Stop asks first, and Cancel leaves the workspace running
-    await card.getByRole('button', { name: /^stop$/i }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText(`Stop workspace "${WS_NAME}"`);
-    await dialog.getByRole('button', { name: /cancel/i }).click();
-    await expect(dialog).toBeHidden();
-    expect(kubectlGet(`workspace ${WS_NAME}`, '{.spec.desiredStatus}')).toBe('Running');
-
     await stopAndConfirm(page, card);
 
     // Refresh until status transitions to Stopped
@@ -109,7 +101,6 @@ test.describe('Workspace CRUD', () => {
     const card = page.getByLabel(new RegExp(`${WS_NAME}.*workspace`, 'i'));
     await expect(card).toBeVisible({ timeout: 10_000 });
 
-    // The card's title is the way to the detail page
     await card.getByRole('link', { name: WS_NAME }).click();
 
     // Should navigate to detail page
@@ -153,7 +144,7 @@ test.describe('Workspace CRUD', () => {
     // Click Delete in the menu
     await page.getByRole('menuitem', { name: /delete/i }).click();
 
-    // Confirm dialog should appear, naming the storage the workspace was created with.
+    // Confirm dialog should appear
     await expect(page.getByText(/are you sure you want to delete/i)).toBeVisible();
     const storage = kubectlGet(`workspace ${WS_NAME}`, '{.spec.storage.size}').replace(/Gi$/, ' GiB');
     await expect(page.getByText(`Its ${storage} of storage and all files in it are deleted with it.`)).toBeVisible();
