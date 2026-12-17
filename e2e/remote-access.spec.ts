@@ -83,6 +83,7 @@ test.describe('Remote access over SSH', () => {
     await dialog.getByRole('link', { name: 'Open in VS Code' }).click();
     await expect(dialog).toBeHidden();
     await expect(card.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
+    await expect(card.getByRole('link', { name: 'Open in VS Code' })).toBeFocused();
     await card.getByRole('button', { name: 'Other editors' }).click();
     await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
     await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));

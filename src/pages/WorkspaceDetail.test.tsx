@@ -85,10 +85,12 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.getByRole('heading', { name: 'Remote access setup' })).toBeDefined();
   });
 
-  test("a click on one of the panel's editor buttons opens the dialog for that editor; with \"Don't show this again\" ticked there, the buttons become the editors' links", async () => {
+  test("a click on one of the panel's editor buttons opens the dialog for that editor; with \"Don't show this again\" ticked there, the buttons become the editors' links and the one clicked has the focus again", async () => {
     await renderDetail(sshWorkspace());
+    const control = await screen.findByRole('button', { name: 'Open in Cursor' });
+    control.focus();
     await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Open in Cursor' }));
+      fireEvent.click(control);
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
@@ -102,6 +104,7 @@ describe('WorkspaceDetail remote access row', () => {
       ['Open in Cursor', 'cursor://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
       ['Open in Kiro', 'kiro://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
     ]);
+    expect(document.activeElement === screen.getByRole('link', { name: 'Open in Cursor' })).toBe(true);
   });
 
   test('a VS Code workspace: the editor buttons and no Open workspace button', async () => {

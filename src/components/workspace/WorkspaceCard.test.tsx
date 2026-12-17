@@ -501,6 +501,13 @@ describe('WorkspaceCard open controls', () => {
     expect(screen.queryByRole('dialog') === null).toBe(true);
   });
 
+  test('the control that opened the dialog has the keyboard focus again once the dialog has turned it into a link', async () => {
+    await renderCard(vscodeWorkspace());
+    (await screen.findByRole('button', { name: 'Open in VS Code' })).focus();
+    await openThroughDialog({ tick: true });
+    expect(document.activeElement === screen.getByRole('link', { name: 'Open in VS Code' })).toBe(true);
+  });
+
   test('Close drops a tick: the next opening has the box unticked and the controls stay as they are', async () => {
     await renderCard(vscodeWorkspace());
     await act(async () => {

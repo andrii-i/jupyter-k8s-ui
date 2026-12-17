@@ -54,9 +54,9 @@ const EDITOR_BUTTON_SX = {
   '&:hover': { borderColor: 'text.secondary', backgroundColor: 'action.hover' },
 } as const;
 
-// What a control for an editor is. A page cannot tell whether the computer is set up, so the control opens the setup
-// dialog for the editor; for a viewer who turned the dialog off it is the editor's link, which the browser hands to
-// the desktop app. `before` runs first on a click either way.
+// An editor control opens the setup dialog for its editor, since a page cannot tell whether the computer is set up;
+// once the viewer turned the dialog off it is the editor's link, which the browser hands to the desktop app. It is
+// an anchor in both states, so the element that opened the dialog can take the keyboard focus back as the link.
 const editorControl = (actions: RemoteAccessActions, editor: Editor, alias: string, before?: () => void) =>
   actions.setupSkipped
     ? { href: editorRemoteLink(editor, alias, actions.folder), onClick: before }
@@ -82,6 +82,7 @@ function EditorButtons({ actions, alias, asLinks = false }: EditorButtonsProps) 
       {EDITORS.map((editor) => (
         <Button
           key={editor}
+          component="a"
           {...(asLinks ? { href: editorRemoteLink(editor, alias, actions.folder) } : editorControl(actions, editor, alias))}
           aria-label={strings.remote.openIn(EDITOR_INFO[editor].name)}
           size="medium"
@@ -104,10 +105,10 @@ const tint = (factor: number) => (theme: Theme) => alpha(theme.palette.primary.m
 const SPLIT_SX = {
   display: 'inline-flex',
   alignItems: 'stretch',
-  '&:hover > .MuiButton-root, &:has(> [aria-expanded="true"]) > :first-child': { backgroundColor: tint(1) },
-  '& > .MuiButton-root:hover, & > [aria-expanded="true"]': { backgroundColor: tint(2.5) },
-  '& > :first-child': { paddingRight: '2px', borderTopRightRadius: 0, borderBottomRightRadius: 0 },
-  '& > :last-child': { minWidth: 24, paddingLeft: 0, paddingRight: 0, marginLeft: '1px', borderTopLeftRadius: 0, borderBottomLeftRadius: 0 },
+  '&:hover > .MuiButton-root, &:has(> button[aria-expanded="true"]) > a': { backgroundColor: tint(1) },
+  '& > .MuiButton-root:hover, & > button[aria-expanded="true"]': { backgroundColor: tint(2.5) },
+  '& > a': { paddingRight: '2px', borderTopRightRadius: 0, borderBottomRightRadius: 0 },
+  '& > button': { minWidth: 24, paddingLeft: 0, paddingRight: 0, marginLeft: '1px', borderTopLeftRadius: 0, borderBottomLeftRadius: 0 },
 } as const;
 
 // MUI draws the start icon of a small button at 18px. The logo sits in a box of that size, so the label starts where
@@ -137,6 +138,7 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
     <>
       <Box component="span" sx={SPLIT_SX}>
         <Button
+          component="a"
           size="small"
           color="primary"
           {...editorControl(actions, main, alias)}
@@ -174,7 +176,7 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
         slotProps={{ paper: { sx: { minWidth: (menu?.anchor.offsetWidth ?? 0) + MENU_OVERHANG, mt: menu?.above ? '-4px' : '4px' } } }}
       >
         {OTHER_EDITORS.map((editor) => (
-          <MenuItem key={editor} component={actions.setupSkipped ? 'a' : 'li'} {...editorControl(actions, editor, alias, closeMenu)} sx={MENU_ENTRY_SX}>
+          <MenuItem key={editor} component="a" {...editorControl(actions, editor, alias, closeMenu)} sx={MENU_ENTRY_SX}>
             <ListItemIcon>{editorIcon(editor, 14)}</ListItemIcon>
             <Typography variant="body2">{strings.remote.openIn(EDITOR_INFO[editor].name)}</Typography>
           </MenuItem>
