@@ -230,6 +230,19 @@ describe('WorkspaceDetail remote access row', () => {
   });
 });
 
+describe('WorkspaceDetail status', () => {
+  test('the Information table names the step the operator recorded and shows its message on hover', async () => {
+    const message = 'Waiting for a node to run the pod';
+    await renderDetail(
+      makeWorkspace({
+        owner: 'alice',
+        status: { accessURL: '', conditions: [{ type: 'Progressing', status: 'True', reason: 'WaitingForNode', message }] },
+      }),
+    );
+    expect((await screen.findByTitle(message)).textContent).toBe('Starting (provisioning node)');
+  });
+});
+
 describe('WorkspaceDetail stop confirmation', () => {
   test('Stop asks first: Cancel sends no request and Confirm sends one', async () => {
     stopWorkspace.mockClear();
