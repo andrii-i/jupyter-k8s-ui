@@ -370,6 +370,13 @@ describe('WorkspaceCard open controls', () => {
     expect(screen.queryByText('View only') !== null).toBe(footer.length === 0);
   });
 
+  test('a visitor of a Public VS Code workspace sees no "View only" while the cluster access answer, which decides the editor control, is pending', async () => {
+    getClusterAccess.mockImplementationOnce(() => new Promise(() => {}));
+    await renderCard(vscodeWorkspace({ owner: 'bob' }));
+    expect(controls()).toEqual(['Test WS', 'More options']);
+    expect(screen.queryByText('View only') === null).toBe(true);
+  });
+
   test("a browser app with the SSH route: the web Open, the default editor's button with the other editors under its arrow, and a menu with the copy and the setup entries before Delete", async () => {
     await renderCard(sshWorkspace());
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
