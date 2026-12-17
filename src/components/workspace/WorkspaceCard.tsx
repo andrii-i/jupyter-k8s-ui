@@ -19,6 +19,7 @@ import {
   formatMemoryGiB,
   statedStorageSize,
   mountedClaims,
+  workspaceTitle,
   canOpenInBrowser,
 } from '../../utils';
 import { getAppTypeLogo } from '../icons/appTypeLogo';
@@ -42,6 +43,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   const deleteMutation = useDeleteWorkspace();
 
   const { metadata, spec, status } = workspace;
+  const title = workspaceTitle(workspace);
 
   // Template pill: the workspace's templateRef name (if any). No-template workspaces show
   // no pill.
@@ -89,7 +91,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
 
   return (
     <>
-      <Card className={styles.card} aria-label={strings.a11y.workspaceCard(spec.displayName ?? metadata.name, statusLabel)}>
+      <Card className={styles.card} aria-label={strings.a11y.workspaceCard(title, statusLabel)}>
         <CardContent className={styles.cardContent}>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 2 }}>
             <Stack direction="row" gap={1.5} sx={{ flex: 1, minWidth: 0 }}>
@@ -110,7 +112,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
                     noWrap
                     sx={{ display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' }}
                   >
-                    {spec.displayName ?? metadata.name}
+                    {title}
                   </Link>
                 </Typography>
                 <Typography variant="body2" color="text.secondary" noWrap>
@@ -240,7 +242,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
           open={deleteDialogOpen}
           title={strings.workspace.deleteTitle}
           message={strings.workspace.deleteMessage(
-            spec.displayName ?? metadata.name,
+            title,
             metadata.namespace,
             spec.storage && { size: statedStorageSize(spec.storage) },
             mountedClaims(spec).length > 0,

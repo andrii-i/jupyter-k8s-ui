@@ -15,7 +15,9 @@ import {
   formatCpuCores,
   formatMemoryGiB,
   findTemplateByRef,
+  workspaceTitle,
 } from './workspace';
+import { makeWorkspace } from '../test-utils';
 
 describe('round2', () => {
   test('rounds to 2 decimals for display', () => {
@@ -256,6 +258,15 @@ describe('sanitizeK8sName', () => {
     expect(sanitizeK8sName('My Workspace!')).toBe('myworkspace');
     expect(sanitizeK8sName('Foo_Bar.Baz')).toBe('foobarbaz');
     expect(sanitizeK8sName('my-ws-123')).toBe('my-ws-123');
+  });
+});
+
+describe('workspaceTitle', () => {
+  test.each([
+    ['its display name', 'Churn analysis', 'Churn analysis'],
+    ['its resource name where the display name is empty', '', 'test-ws'],
+  ])('a workspace goes by %s', (_label, displayName, expected) => {
+    expect(workspaceTitle(makeWorkspace({ spec: { displayName } }))).toBe(expected);
   });
 });
 

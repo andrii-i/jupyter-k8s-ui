@@ -2,7 +2,7 @@ import type { Workspace } from '../../types';
 import { useStopWorkspace } from '../../api';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { strings } from '../../constants';
-import { mountedClaims } from '../../utils';
+import { mountedClaims, workspaceTitle } from '../../utils';
 
 interface StopWorkspaceDialogProps {
   workspace: Workspace;
@@ -21,7 +21,7 @@ export function StopWorkspaceDialog({ workspace, open, onClose }: StopWorkspaceD
     <ConfirmDialog
       open={open}
       title={strings.workspace.stopTitle}
-      message={strings.workspace.stopMessage(spec.displayName ?? metadata.name, metadata.namespace, kept)}
+      message={strings.workspace.stopMessage(workspaceTitle(workspace), metadata.namespace, kept)}
       confirmLabel={strings.workspace.stop}
       onConfirm={() => stopMutation.mutate(metadata.name, { onSettled: onClose })}
       onCancel={onClose}

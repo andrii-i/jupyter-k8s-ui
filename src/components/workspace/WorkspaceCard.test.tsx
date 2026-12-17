@@ -181,6 +181,14 @@ describe('WorkspaceCard status detail', () => {
   });
 });
 
+describe('WorkspaceCard title', () => {
+  test('a workspace stored with an empty display name goes by its resource name, in the title link and in the card label', async () => {
+    await renderCard(makeWorkspace({ owner: 'alice', spec: { displayName: '' } }));
+    expect(screen.getByRole('link', { name: 'test-ws' }).getAttribute('href')).toBe('/workspace/test-ws?namespace=default');
+    expect(screen.getByLabelText('test-ws workspace, Running')).toBeDefined();
+  });
+});
+
 describe('WorkspaceCard navigation', () => {
   // A bare /workspace/<name> would resolve the detail fetch against the cookie's
   // namespace, 404ing when this list was reached via a ?namespace= deep link.

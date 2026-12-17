@@ -12,6 +12,9 @@ export function getWorkspaceOwner(workspace: Workspace): string | undefined {
   return workspace.metadata.annotations?.[OWNER_ANNOTATION];
 }
 
+// The name a workspace goes by in the UI: its display name, or its resource name where that is empty or unset.
+export const workspaceTitle = ({ metadata, spec }: Workspace): string => spec.displayName || metadata.name;
+
 export type StatusColor = 'success' | 'info' | 'warning' | 'error' | 'default';
 
 const STATUS_COLORS: Record<WorkspaceStatus, StatusColor> = {
