@@ -235,7 +235,7 @@ When adding a new test:
 
 ### What NOT to bother testing
 
-- Layout/presentational React components (`Layout`, `ThemeSwitcher`, `ConfirmDialog`, `TemplateCard`)
+- Layout/presentational React components (`Layout`, `ThemeSwitcher`, `TemplateCard`)
 - Thin wrappers over framework primitives
 - Getters that return a field directly
 - Code paths the type system already guarantees
@@ -265,12 +265,13 @@ no-ops when one is already running. A cluster that has been up for a long time m
 - Use accessibility selectors: `getByRole`, `getByText`, `getByLabel` — never CSS selectors
 - Each test run uses a unique name prefix (`e2e-<timestamp>`) to avoid collisions
 - Use 30s timeouts for K8s assertions — the operator reconciles in seconds
+- Stop a workspace with `stopAndConfirm` and read the detail page's status with `waitForDetailStatus`, both in `e2e/test-utils.ts`: Stop asks for confirmation, and the status is found by its test id
 
 ### What to E2E test
 
 - Full user flows: create workspace, wait for Running, stop, start, delete
 - Form validation visible in the UI
-- Status badge transitions (Starting -> Running, Stopped)
+- Status transitions (Starting -> Running, Stopped)
 - Button visibility based on workspace state
 
 ### What NOT to E2E test
