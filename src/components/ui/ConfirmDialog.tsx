@@ -1,4 +1,4 @@
-import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from '@mui/material';
+import { Alert, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from '@mui/material';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -11,6 +11,8 @@ interface ConfirmDialogProps {
   isDestructive?: boolean;
   isLoading?: boolean;
   loadingLabel?: string;
+  // Why the confirmed action failed, for a caller that keeps the dialog open after a failure.
+  error?: string;
 }
 
 export function ConfirmDialog({
@@ -24,12 +26,19 @@ export function ConfirmDialog({
   isDestructive = false,
   isLoading = false,
   loadingLabel = 'Processing...',
+  error,
 }: ConfirmDialogProps) {
+  // While the action runs, Escape and a click outside close nothing, like the disabled Cancel.
   return (
-    <Dialog open={open} onClose={onCancel} aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-description">
+    <Dialog open={open} onClose={isLoading ? undefined : onCancel} aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-description">
       <DialogTitle id="confirm-dialog-title">{title}</DialogTitle>
       <DialogContent>
         <DialogContentText id="confirm-dialog-description">{message}</DialogContentText>
+        {error && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            {error}
+          </Alert>
+        )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onCancel} variant="outlined" disabled={isLoading}>

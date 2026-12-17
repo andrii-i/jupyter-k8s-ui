@@ -275,7 +275,30 @@ describe('WorkspaceCard stop confirmation', () => {
     expect(dialog.textContent).toContain(`including kernels and terminals. ${sentence}`);
   });
 
-  test('Confirm sends one stop request: the dialog stays open and disabled until the answer, and a click while it closes sends nothing', async () => {
+  test('a stop request that fails leaves the dialog open with the reason, and Cancel clears it for the next opening', async () => {
+    stopWorkspace.mockRejectedValueOnce(new Error('workspaces "test-ws" is forbidden'));
+    const dialog = await openStopDialog(makeWorkspace({ owner: 'alice' }));
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Stop' }));
+    });
+    expect((await within(dialog).findByRole('alert')).textContent).toBe('workspaces "test-ws" is forbidden');
+    // Longer than the dialog's exit, so a dialog that closed on the failure would be gone by now.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    expect(dialog.isConnected).toBe(true);
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^stop$/i }));
+    });
+    expect(within(screen.getByRole('dialog')).queryByRole('alert') === null).toBe(true);
+    expect(stopRequests()).toEqual(['test-ws']);
+  });
+
+  test('Confirm sends one stop request: until the answer the dialog stays open and disabled and Escape closes nothing, and a click while it closes sends nothing', async () => {
     let answer!: () => void;
     stopWorkspace.mockImplementationOnce(
       (name: string) =>
@@ -287,7 +310,11 @@ describe('WorkspaceCard stop confirmation', () => {
     const confirm = within(dialog).getByRole('button', { name: 'Stop' }) as HTMLButtonElement;
     await act(async () => {
       fireEvent.click(confirm);
-      // Longer than the dialog's exit, so a dialog that closed on the click would be gone by now.
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await act(async () => {
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      // Longer than the dialog's exit, so a dialog that closed on the click or on Escape would be gone by now.
       await new Promise((r) => setTimeout(r, 300));
     });
     expect(confirm.isConnected && confirm.disabled).toBe(true);

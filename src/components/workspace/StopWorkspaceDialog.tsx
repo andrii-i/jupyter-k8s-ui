@@ -10,7 +10,8 @@ interface StopWorkspaceDialogProps {
   onClose: () => void;
 }
 
-// The confirmation behind a Stop button; the stop request goes out on Confirm only.
+// The confirmation behind a Stop button; the stop request goes out on Confirm only. A request that fails leaves the
+// dialog open with the reason, until the next try or until the dialog is left.
 export function StopWorkspaceDialog({ workspace, open, onClose }: StopWorkspaceDialogProps) {
   const stopMutation = useStopWorkspace();
   const { metadata, spec } = workspace;
@@ -23,10 +24,14 @@ export function StopWorkspaceDialog({ workspace, open, onClose }: StopWorkspaceD
       title={strings.workspace.stopTitle}
       message={strings.workspace.stopMessage(workspaceTitle(workspace), metadata.namespace, kept)}
       confirmLabel={strings.workspace.stop}
-      onConfirm={() => stopMutation.mutate(metadata.name, { onSettled: onClose })}
-      onCancel={onClose}
+      onConfirm={() => stopMutation.mutate(metadata.name, { onSuccess: onClose })}
+      onCancel={() => {
+        stopMutation.reset();
+        onClose();
+      }}
       isDestructive={!kept.storage && !kept.volumes}
       isLoading={stopMutation.isPending}
+      error={stopMutation.error?.message}
     />
   );
 }
