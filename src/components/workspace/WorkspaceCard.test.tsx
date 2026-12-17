@@ -35,11 +35,15 @@ function LocationProbe() {
   return <div data-testid="location">{pathname + search}</div>;
 }
 
-async function renderCard(ws: ReturnType<typeof makeWorkspace>, extra?: React.ReactNode) {
+async function renderCard(
+  ws: ReturnType<typeof makeWorkspace>,
+  extra?: React.ReactNode,
+  { viewer = alice }: { viewer?: { displayUser: string; k8sUser: string | null } } = {},
+) {
   const queryClient = makeQueryClient();
   // Seed the me-query (fresh for its 5-minute staleTime), so AuthProvider resolves
   // without a fetch, the same trick TestProviders uses for the namespace bootstrap.
-  queryClient.setQueryData(authKeys.me, alice);
+  queryClient.setQueryData(authKeys.me, viewer);
   const tree = (workspace: ReturnType<typeof makeWorkspace>) => (
     <TestProviders queryClient={queryClient}>
       <AuthProvider>
@@ -430,9 +434,27 @@ describe('WorkspaceCard open controls', () => {
     expect(screen.queryByText('View only') !== null).toBe(footer.length === 0);
   });
 
-  test('a visitor of a Public VS Code workspace sees no "View only" while the cluster access answer, which decides the editor control, is pending', async () => {
-    getClusterAccess.mockImplementationOnce(() => new Promise(() => {}));
-    await renderCard(vscodeWorkspace({ owner: 'bob' }));
+  // The detail page gives such a visitor a way in: the plugin's open command, or the note about the platform's tools.
+  test.each([
+    [
+      'whose cluster name the server does not give',
+      vscodeWorkspace({ owner: 'bob' }),
+      () => getClusterAccess.mockRejectedValueOnce(new Error('cluster access is not configured')),
+    ],
+    [
+      "reached through a platform's own tools",
+      vscodeWorkspace({ owner: 'bob', status: { ...vscodeWorkspace().status, connectionTypes: ['web-ui', 'vscode-remote'] } }),
+      () => {},
+    ],
+  ])('a visitor of a Public VS Code workspace %s gets a footer without a control and without "View only"', async (_label, ws, arrange) => {
+    arrange();
+    await renderCard(ws);
+    expect(controls()).toEqual(['Test WS', 'More options']);
+    expect(screen.queryByText('View only') === null).toBe(true);
+  });
+
+  test('a viewer whose Kubernetes username the server could not resolve reads no "View only" on what may be their own workspace', async () => {
+    await renderCard(makeWorkspace({ owner: 'alice', spec: { accessType: 'OwnerOnly' } }), undefined, { viewer: { ...alice, k8sUser: null } });
     expect(controls()).toEqual(['Test WS', 'More options']);
     expect(screen.queryByText('View only') === null).toBe(true);
   });

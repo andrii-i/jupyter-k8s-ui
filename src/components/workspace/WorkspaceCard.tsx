@@ -79,8 +79,10 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
   // Advanced edit is offered only to the owner and only while Stopped, to avoid
   // mutating a live workspace's spec (for now).
   const canEdit = ownerMatch && workspaceStatus === 'Stopped';
-  // The footer has nothing for this viewer: another owner's workspace that is private, stopped or not open yet.
-  const viewOnly = !ownerMatch && !canOpen && remote.alias === undefined && !remote.isLoading;
+  // The viewer can only look: someone known not to be the owner, at a workspace that is private, stopped or not open
+  // yet. A remote route the card has no control for, such as SSH without a cluster name, is still a way in, which
+  // the detail page gives.
+  const viewOnly = Boolean(user?.k8sUser) && !ownerMatch && !canOpen && remote.state !== 'ssh' && remote.state !== 'platform';
 
   const handleDeleteConfirm = () => {
     deleteMutation.mutate(metadata.name, { onSettled: () => setDeleteDialogOpen(false) });
@@ -167,7 +169,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
 
         <Box className={styles.actions}>
           {viewOnly && (
-            <Typography variant="caption" color="text.secondary" className={styles.viewOnly}>
+            <Typography variant="caption" color="secondary" className={styles.viewOnly}>
               {strings.workspace.viewOnly}
             </Typography>
           )}
