@@ -116,8 +116,12 @@ export async function waitForCardStatusByName(page: Page, name: string, text: st
   await waitForCardStatus(page, cardByName(page, name), text);
 }
 
-/** Wait until the detail page shows `text` as the workspace's status. */
+/**
+ * Wait until the detail page shows `text` as the workspace's status. The page's Information heading comes first:
+ * the list, where every card carries a status, stays on screen until the detail page has loaded.
+ */
 export async function waitForDetailStatus(page: Page, text: string, timeout = 45_000) {
+  await expect(page.getByRole('heading', { name: 'Information' })).toBeVisible({ timeout });
   await expect(page.getByTestId('workspace-status')).toHaveText(text, { timeout });
 }
 

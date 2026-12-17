@@ -110,7 +110,6 @@ test.describe('Workspace CRUD', () => {
     await expect(page.getByRole('heading', { name: WS_NAME })).toBeVisible();
     await expect(page.getByText('Conditions')).toBeVisible();
     await expect(page.getByText('Information')).toBeVisible();
-    // The list, where every card has a status, stays on screen until the detail page has loaded.
     await waitForDetailStatus(page, 'Running', 30_000);
   });
 
