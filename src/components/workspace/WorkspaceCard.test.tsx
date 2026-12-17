@@ -230,7 +230,7 @@ describe('WorkspaceCard delete confirmation', () => {
     [
       'storage and a mounted claim',
       { storage: { size: '10Gi' }, volumes: [TEAM_VOLUME] },
-      'Its 10 GiB of storage and all files in it are deleted with it. Files on the volumes it mounts are kept. ',
+      'Its 10 GiB of storage and all files in it are deleted with it. Files on the persistent volumes it mounts are kept. ',
     ],
   ])('names the workspace and its namespace and says what goes with it: %s', async (_label, spec, consequence) => {
     const dialog = await openDeleteDialog(makeWorkspace({ owner: 'alice', spec }));
@@ -265,8 +265,12 @@ describe('WorkspaceCard stop confirmation', () => {
   });
 
   test.each([
-    ['storage and a mounted claim', { storage: { size: '10Gi' }, volumes: [TEAM_VOLUME] }, 'Only files in its storage and on the volumes it mounts are kept.'],
-    ['a mounted claim only', { volumes: [TEAM_VOLUME] }, 'Only files on the volumes it mounts are kept.'],
+    [
+      'storage and a mounted claim',
+      { storage: { size: '10Gi' }, volumes: [TEAM_VOLUME] },
+      'Only files in its storage and on the persistent volumes it mounts are kept.',
+    ],
+    ['a mounted claim only', { volumes: [TEAM_VOLUME] }, 'Only files on the persistent volumes it mounts are kept.'],
     ['only a claim mounted read-only', { volumes: [{ ...TEAM_VOLUME, readOnly: true }] }, 'It has no storage, so its files will be lost.'],
     ['only an emptyDir volume', { volumes: [{ name: 'scratch', mountPath: '/scratch', emptyDir: {} }] }, 'It has no storage, so its files will be lost.'],
     ['neither storage nor volumes', {}, 'It has no storage, so its files will be lost.'],

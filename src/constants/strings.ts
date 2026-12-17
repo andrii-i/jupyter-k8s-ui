@@ -159,9 +159,9 @@ export const strings = {
     // mounts read-write; `kept` says which of the two it has.
     stopMessage: (name: string, namespace: string, kept: { storage: boolean; volumes: boolean }) => {
       let files = 'It has no storage, so its files will be lost.';
-      if (kept.storage && kept.volumes) files = 'Only files in its storage and on the volumes it mounts are kept.';
+      if (kept.storage && kept.volumes) files = 'Only files in its storage and on the persistent volumes it mounts are kept.';
       else if (kept.storage) files = 'Only files in its storage are kept.';
-      else if (kept.volumes) files = 'Only files on the volumes it mounts are kept.';
+      else if (kept.volumes) files = 'Only files on the persistent volumes it mounts are kept.';
 
       return [
         `Stop workspace "${name}" in the ${namespace} namespace?`,
@@ -180,7 +180,7 @@ export const strings = {
         `Are you sure you want to delete "${name}" in the ${namespace} namespace?`,
         storage &&
           (storage.size ? `Its ${storage.size} of storage and all files in it are deleted with it.` : 'Its storage and all files in it are deleted with it.'),
-        keepsVolumes && 'Files on the volumes it mounts are kept.',
+        keepsVolumes && 'Files on the persistent volumes it mounts are kept.',
         'This action cannot be undone.',
       ]
         .filter(Boolean)
