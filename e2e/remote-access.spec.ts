@@ -27,6 +27,9 @@ async function createFromTemplate(page: Page, template: RegExp, name: string) {
   return card;
 }
 
+// The editor controls in a card or on a page: buttons that open the setup dialog, or links once it is turned off.
+const editorControls = (scope: Page | Locator) => scope.getByRole('button', { name: /^open in /i }).or(scope.getByRole('link', { name: /^open in /i }));
+
 const edges = (locator: Locator) =>
   locator.evaluate((element) => {
     const { left, right, top, bottom } = element.getBoundingClientRect();
@@ -42,17 +45,17 @@ test.describe('Remote access over SSH', () => {
     }
   });
 
-  test('a workspace on the SSH strategy lists ssh-over-websocket; its card opens VS Code and lists the other editors under the arrow, with no web Open, and its menu copies the ssh command', async ({
+  test('a workspace on the SSH strategy lists ssh-over-websocket; its card has the VS Code control with the other editors under the arrow and no web Open, the control opens the setup dialog until that is turned off, and its menu copies the ssh command', async ({
     page,
   }) => {
     const card = await createFromTemplate(page, /select ssh template template/i, SSH_WS);
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.spec.accessStrategy.name}')).toBe('e2e-ssh');
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.spec.storage.mountPath}')).toBe('/data');
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toContain('ssh-over-websocket');
-    await expect(card.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
     await expect(card.getByRole('button', { name: /^open$/i })).toHaveCount(0);
     // Stop starts the footer and the editor control ends it, further apart than the footer's 8px gap.
-    const control = card.getByRole('link', { name: 'Open in VS Code' });
+    const control = card.getByRole('button', { name: 'Open in VS Code' });
+    await expect(control).toBeVisible();
     expect((await edges(control)).left - (await edges(card.getByRole('button', { name: /^stop$/i }))).right).toBeGreaterThan(8);
 
     // With the footer 40px above the window's bottom edge the menu opens above the control, not over it. It has to
@@ -64,13 +67,27 @@ test.describe('Remote access over SSH', () => {
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
     // The open menu hides the page behind it from role locators, so the control is found with includeHidden.
-    const behindMenu = card.getByRole('link', { name: 'Open in VS Code', includeHidden: true });
+    const behindMenu = card.getByRole('button', { name: 'Open in VS Code', includeHidden: true });
     expect((await edges(menu)).bottom).toBeLessThanOrEqual((await edges(behindMenu)).top);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    // The control opens the setup dialog, whose button is the editor's link. With the dialog turned off there, the
+    // control and the entries under its arrow are the links.
+    await control.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'Open in VS Code' })).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
+    await dialog.getByLabel("Don't show this again").check();
+    await dialog.getByRole('link', { name: 'Open in VS Code' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(card.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
+    await card.getByRole('button', { name: 'Other editors' }).click();
     await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
     await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
-    await page.setViewportSize({ width: 1280, height: 720 });
 
     await card.getByRole('button', { name: /more options/i }).click();
     await expect(menu.getByText('Remote access', { exact: true })).toBeVisible();
@@ -89,9 +106,7 @@ test.describe('Remote access over SSH', () => {
     await page.goto(`/workspace/${SSH_WS}`);
     await expect(page.getByRole('heading', { name: 'Remote access' })).toBeVisible();
     await expect(page.getByRole('button', { name: /open workspace/i })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
-    await expect(page.getByRole('link', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
-    await expect(page.getByRole('link', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
+    await expect(page.getByRole('button', { name: /^open in /i })).toHaveText(['VS Code', 'Cursor', 'Kiro']);
     await expect(page.getByText(`ssh ${ALIAS}`)).toBeVisible();
     await page.getByRole('button', { name: 'Setup instructions' }).click();
     const dialog = page.getByRole('dialog');
@@ -103,14 +118,14 @@ test.describe('Remote access over SSH', () => {
 
   test('a browser workspace without the SSH route gets no editor buttons, a menu without the section, and no Remote access row', async ({ page }) => {
     const card = await createFromTemplate(page, /select default template/i, PLAIN_WS);
-    await expect(card.getByRole('link', { name: /open in/i })).toHaveCount(0);
+    await expect(editorControls(card)).toHaveCount(0);
     await card.getByRole('button', { name: /more options/i }).click();
     await expect(page.getByRole('menu').getByText('Remote access', { exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.goto(`/workspace/${PLAIN_WS}`);
     await expect(page.getByRole('heading', { name: 'Information' })).toBeVisible();
     await expect(page.getByText('Remote access', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: /open in/i })).toHaveCount(0);
+    await expect(editorControls(page)).toHaveCount(0);
   });
 
   // The VS Code and Kiro logo files carry element ids. Inlined, the card's VS Code button and the dialog's would repeat them.
@@ -141,7 +156,7 @@ test.describe('Remote access over SSH', () => {
     const card = cardByName(page, SSH_WS);
     await stopAndConfirm(page, card);
     await waitForCardStatus(page, card, 'Stopped');
-    await expect(card.getByRole('link', { name: /open in/i })).toHaveCount(0);
+    await expect(editorControls(card)).toHaveCount(0);
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toBe('');
     await page.goto(`/workspace/${SSH_WS}`);
     await expect(page.getByRole('heading', { name: 'Information' })).toBeVisible();
