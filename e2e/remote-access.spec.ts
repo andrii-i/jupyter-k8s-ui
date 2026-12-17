@@ -53,29 +53,10 @@ test.describe('Remote access over SSH', () => {
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.spec.storage.mountPath}')).toBe('/data');
     expect(kubectlGet(`workspace ${SSH_WS}`, '{.status.connectionTypes}')).toContain('ssh-over-websocket');
     await expect(card.getByRole('button', { name: /^open$/i })).toHaveCount(0);
-    // Stop starts the footer and the editor control ends it, further apart than the footer's 8px gap.
-    const control = card.getByRole('button', { name: 'Open in VS Code' });
-    await expect(control).toBeVisible();
-    expect((await edges(control)).left - (await edges(card.getByRole('button', { name: /^stop$/i }))).right).toBeGreaterThan(8);
-
-    // With the footer 40px above the window's bottom edge the menu opens above the control, not over it. It has to
-    // be the menu's first opening: while a closed menu is still fading out, the click on the arrow is retried with
-    // scrolling, which moves the control from where the window's height put it.
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.setViewportSize({ width: 1280, height: Math.round((await edges(control)).bottom + 40) });
-    await card.getByRole('button', { name: 'Other editors' }).click();
-    const menu = page.getByRole('menu');
-    await expect(menu).toBeVisible();
-    // The open menu hides the page behind it from role locators, so the control is found with includeHidden.
-    const behindMenu = card.getByRole('button', { name: 'Open in VS Code', includeHidden: true });
-    expect((await edges(menu)).bottom).toBeLessThanOrEqual((await edges(behindMenu)).top);
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeHidden();
-    await page.setViewportSize({ width: 1280, height: 720 });
 
     // The control opens the setup dialog, whose button is the editor's link. With the dialog turned off there, the
     // control and the entries under its arrow are the links.
-    await control.click();
+    await card.getByRole('button', { name: 'Open in VS Code' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Open in VS Code' })).toBeVisible();
     await expect(dialog.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
@@ -85,6 +66,7 @@ test.describe('Remote access over SSH', () => {
     await expect(card.getByRole('link', { name: 'Open in VS Code' })).toHaveAttribute('href', editorLink('vscode'));
     await expect(card.getByRole('link', { name: 'Open in VS Code' })).toBeFocused();
     await card.getByRole('button', { name: 'Other editors' }).click();
+    const menu = page.getByRole('menu');
     await expect(menu.getByRole('menuitem', { name: 'Open in Cursor' })).toHaveAttribute('href', editorLink('cursor'));
     await expect(menu.getByRole('menuitem', { name: 'Open in Kiro' })).toHaveAttribute('href', editorLink('kiro'));
     await page.keyboard.press('Escape');
@@ -149,6 +131,38 @@ test.describe('Remote access over SSH', () => {
       expect(drawn.length).toBeGreaterThan(0);
       expect(drawn).not.toContain(false);
     }
+  });
+
+  test("the SSH card's footer starts with Stop and ends with the editor control, whose menu opens under it, or above it where the window leaves no room", async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /all/i }).click();
+    const card = cardByName(page, SSH_WS);
+    const control = card.getByRole('button', { name: 'Open in VS Code' });
+    await expect(control).toBeVisible();
+    // Further apart than the footer's 8px gap.
+    expect((await edges(control)).left - (await edges(card.getByRole('button', { name: /^stop$/i }))).right).toBeGreaterThan(8);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const controlBottom = Math.round((await edges(control)).bottom);
+    const menu = page.getByRole('menu');
+    // The menu's box and the control's, with `room` px of window under the control. The open menu hides the page
+    // behind it from role locators, so the control is found with includeHidden.
+    const boxesWithRoom = async (room: number) => {
+      await page.setViewportSize({ width: 1280, height: controlBottom + room });
+      await card.getByRole('button', { name: 'Other editors' }).click();
+      await expect(menu).toBeVisible();
+      const boxes = { menu: await edges(menu), control: await edges(card.getByRole('button', { name: 'Open in VS Code', includeHidden: true })) };
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      return boxes;
+    };
+    // The menu takes 132px: 40px under the control leave it no room, 200px do.
+    const tight = await boxesWithRoom(40);
+    expect(tight.menu.bottom).toBeLessThanOrEqual(tight.control.top);
+    const roomy = await boxesWithRoom(200);
+    expect(roomy.menu.top).toBeGreaterThanOrEqual(roomy.control.bottom);
   });
 
   test('stopping the SSH workspace clears the field, and its page has neither the panel nor a reason', async ({ page }) => {
