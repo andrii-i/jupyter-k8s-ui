@@ -189,7 +189,7 @@ export function WorkspaceCard({ workspace }: WorkspaceCardProps) {
             </Button>
           )}
           {(canOpen || remote.alias !== undefined) && (
-            <Box className={styles.open}>
+            <Box className={styles.openControls}>
               {canOpen && (
                 <Button size="small" startIcon={<OpenInNew fontSize="small" />} onClick={handleOpen} color="primary">
                   {strings.workspace.open}

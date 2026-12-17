@@ -60,7 +60,7 @@
 }
 
 /* The open controls end the footer, so the buttons before them start at the same place on every card. */
-.open {
+.openControls {
   margin-left: auto;
   display: flex;
   flex-wrap: wrap;

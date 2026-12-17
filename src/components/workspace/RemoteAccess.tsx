@@ -75,7 +75,6 @@ interface EditorButtonsProps {
   asLinks?: boolean;
 }
 
-// A button for every editor.
 function EditorButtons({ actions, alias, asLinks = false }: EditorButtonsProps) {
   return (
     <>
@@ -85,7 +84,6 @@ function EditorButtons({ actions, alias, asLinks = false }: EditorButtonsProps) 
           component="a"
           {...(asLinks ? { href: editorRemoteLink(editor, alias, actions.folder) } : editorControl(actions, editor, alias))}
           aria-label={strings.remote.openIn(EDITOR_INFO[editor].name)}
-          size="medium"
           variant="outlined"
           color="inherit"
           startIcon={editorIcon(editor, 18)}
@@ -132,7 +130,6 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
   // The anchor and the side outlive the open flag, so the menu keeps its place and width while it closes.
   const [menu, setMenu] = useState<{ anchor: HTMLElement; above: boolean } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const main = DEFAULT_OPEN_EDITOR;
   const closeMenu = () => setMenuOpen(false);
   return (
     <>
@@ -141,14 +138,14 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
           component="a"
           size="small"
           color="primary"
-          {...editorControl(actions, main, alias)}
+          {...editorControl(actions, DEFAULT_OPEN_EDITOR, alias)}
           startIcon={
             <Box component="span" sx={START_ICON_BOX_SX}>
-              {editorIcon(main, 14)}
+              {editorIcon(DEFAULT_OPEN_EDITOR, 14)}
             </Box>
           }
         >
-          {strings.remote.openIn(EDITOR_INFO[main].name)}
+          {strings.remote.openIn(EDITOR_INFO[DEFAULT_OPEN_EDITOR].name)}
         </Button>
         <Tooltip title={strings.remote.otherEditors} placement="top">
           <Button
@@ -183,16 +180,6 @@ export function EditorSplitButton({ actions, alias }: { actions: RemoteAccessAct
         ))}
       </Menu>
     </>
-  );
-}
-
-// The editors after their caption on one line, for the setup dialog's footer.
-function OpenInEditors({ actions, alias }: EditorButtonsProps) {
-  return (
-    <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
-      <WayCaption>{strings.remote.openInCaption}</WayCaption>
-      <EditorButtons actions={actions} alias={alias} asLinks />
-    </Stack>
   );
 }
 
@@ -320,13 +307,16 @@ function SetupDialog({ workspace, clusterName, alias, actions }: SetupDialogProp
         </ol>
       </DialogContent>
       {editor ? (
-        <OpenEditorActions actions={actions} editor={editor} alias={alias} />
+        <EditorDialogFooter actions={actions} editor={editor} alias={alias} />
       ) : (
         <DialogActions sx={DIALOG_ACTIONS_SX}>
           <Button onClick={actions.closeDialog} variant="outlined">
             {strings.common.close}
           </Button>
-          <OpenInEditors actions={actions} alias={alias} />
+          <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
+            <WayCaption>{strings.remote.openInCaption}</WayCaption>
+            <EditorButtons actions={actions} alias={alias} asLinks />
+          </Stack>
         </DialogActions>
       )}
     </Dialog>
@@ -334,8 +324,9 @@ function SetupDialog({ workspace, clusterName, alias, actions }: SetupDialogProp
 }
 
 // The footer of a dialog opened for an editor: the button that opens the editor, and the choice to skip the dialog
-// from then on, which that button puts into effect. It mounts with the dialog, so the box is unticked at every opening.
-function OpenEditorActions({ actions, editor, alias }: { actions: RemoteAccessActions; editor: Editor; alias: string }) {
+// from then on, which that button puts into effect. MUI unmounts a closed dialog's content, which unticks the box
+// for the next opening.
+function EditorDialogFooter({ actions, editor, alias }: { actions: RemoteAccessActions; editor: Editor; alias: string }) {
   const [skip, setSkip] = useState(false);
   return (
     <DialogActions sx={DIALOG_ACTIONS_SX}>
