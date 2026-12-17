@@ -297,6 +297,23 @@ describe('WorkspaceCard stop confirmation', () => {
     expect(dialog.textContent).toContain(`including kernels and terminals. ${sentence}`);
   });
 
+  test("the dialog's Stop has the color of the delete dialog's Delete for a workspace that keeps no files, and for no other", async () => {
+    const color = (button: HTMLElement) => getComputedStyle(button).backgroundColor;
+    await renderCard(makeWorkspace({ owner: 'alice' }));
+    await openKebab();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    });
+    const destructive = color(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    const sameAsDelete: boolean[] = [];
+    for (const spec of [{ storage: { size: '10Gi' } }, { volumes: [TEAM_VOLUME] }, { volumes: [{ ...TEAM_VOLUME, readOnly: true }] }, {}]) {
+      cleanup();
+      const dialog = await openStopDialog(makeWorkspace({ owner: 'alice', spec }));
+      sameAsDelete.push(color(within(dialog).getByRole('button', { name: 'Stop' })) === destructive);
+    }
+    expect(sameAsDelete).toEqual([false, false, true, true]);
+  });
+
   test('a stop request that fails leaves the dialog open with the reason, and Cancel clears it for the next opening', async () => {
     stopWorkspace.mockRejectedValueOnce(new Error('workspaces "test-ws" is forbidden'));
     const dialog = await openStopDialog(makeWorkspace({ owner: 'alice' }));
