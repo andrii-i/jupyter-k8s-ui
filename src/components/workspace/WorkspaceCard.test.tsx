@@ -508,6 +508,23 @@ describe('WorkspaceCard open controls', () => {
     expect(document.activeElement === screen.getByRole('link', { name: 'Open in VS Code' })).toBe(true);
   });
 
+  test("a second click on the dialog's Open while the dialog closes follows no link", async () => {
+    await renderCard(vscodeWorkspace());
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Open in VS Code' }));
+    });
+    const open = within(screen.getByRole('dialog')).getByRole('link', { name: 'Open in VS Code' });
+    // fireEvent returns false for an event whose default action was prevented.
+    const followed: boolean[] = [];
+    await act(async () => {
+      followed.push(fireEvent.click(open));
+    });
+    await act(async () => {
+      followed.push(fireEvent.click(open));
+    });
+    expect(followed).toEqual([true, false]);
+  });
+
   test('Close drops a tick: the next opening has the box unticked and the controls stay as they are', async () => {
     await renderCard(vscodeWorkspace());
     await act(async () => {

@@ -350,7 +350,12 @@ function OpenEditorActions({ actions, editor, alias }: { actions: RemoteAccessAc
         <Button
           href={editorRemoteLink(editor, alias, actions.folder)}
           variant="contained"
-          onClick={() => {
+          onClick={(event) => {
+            // The dialog stays clickable while it fades out; a click then opens nothing.
+            if (!actions.dialog.open) {
+              event.preventDefault();
+              return;
+            }
             if (skip) actions.skipSetup();
             actions.closeDialog();
           }}
