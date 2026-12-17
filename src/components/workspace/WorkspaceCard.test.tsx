@@ -319,11 +319,12 @@ describe('WorkspaceCard open controls', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Other editors' }));
     });
   }
-  // The card's ways into an editor in order, each with its link: the button, then the entries under its arrow.
+  // The card's ways into an editor in order, each with its address if it is a link: the control, then the entries
+  // under its arrow.
   async function editorWays() {
-    const button = screen.getByRole('link', { name: /^open in /i });
+    const button = screen.queryByRole('link', { name: /^open in /i }) ?? screen.getByRole('button', { name: /^open in /i });
     await openOtherEditors();
-    const ways = [button, ...screen.getAllByRole('menuitem')].map((way) => [way.textContent, way.getAttribute('href')]);
+    const ways = [button, ...screen.getAllByRole('menuitem')].map((way) => [way.textContent, way.tagName === 'A' ? way.getAttribute('href') : null]);
     await act(async () => {
       fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     });
@@ -332,11 +333,31 @@ describe('WorkspaceCard open controls', () => {
   }
   const noPrimary = () => {
     expect(screen.queryByRole('button', { name: /^open$/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
+    expect(screen.queryByText(/^Open in /) === null).toBe(true);
   };
+  // A click on the VS Code control, then the dialog's own Open button, with "Don't show this again" ticked or not.
+  async function openThroughDialog({ tick }: { tick: boolean }) {
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Open in VS Code' }));
+    });
+    const dialog = screen.getByRole('dialog');
+    const box = within(dialog).getByRole('checkbox', { name: "Don't show this again" }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    if (tick) fireEvent.click(box);
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('link', { name: 'Open in VS Code' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
+  }
+  const NO_LINKS = [
+    ['Open in VS Code', null],
+    ['Open in Cursor', null],
+    ['Open in Kiro', null],
+  ];
 
   beforeEach(() => {
     getClusterAccess.mockClear();
+    localStorage.clear();
   });
 
   // The card's controls in keyboard order, by accessible name: the title, the menu button, then the footer's.
@@ -377,61 +398,132 @@ describe('WorkspaceCard open controls', () => {
     expect(screen.queryByText('View only') === null).toBe(true);
   });
 
-  test("a browser app with the SSH route: the web Open, the default editor's button with the other editors under its arrow, and a menu with the copy and the setup entries before Delete", async () => {
+  test("a browser app with the SSH route: the web Open, the default editor's button with the other editors under its arrow, none of them a link, and a menu with the copy and the setup entries before Delete", async () => {
     await renderCard(sshWorkspace());
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
-    expect(await editorWays()).toEqual([
-      ['Open in VS Code', VSCODE],
-      ['Open in Cursor', CURSOR],
-      ['Open in Kiro', KIRO],
-    ]);
+    expect(await editorWays()).toEqual(NO_LINKS);
     await openKebab();
     expect(screen.getByText('Remote access')).toBeDefined();
     expect(menuEntries()).toEqual(['View details', 'Copy SSH command', 'Setup instructions', 'Delete']);
   });
 
-  test('a click on the VS Code button opens its dialog, whose open command names the context and no editor', async () => {
+  test('a click on the VS Code button opens its dialog, whose open command names the context and no editor and whose button is the link', async () => {
     await renderCard(vscodeWorkspace());
-    const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
     await act(async () => {
-      fireEvent.click(primary);
+      fireEvent.click(await screen.findByRole('button', { name: 'Open in VS Code' }));
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Open in VS Code' })).toBeDefined();
     expect(within(dialog).getByText('If the editor cannot connect, this command signs you in and opens it:')).toBeDefined();
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default --context eks-demo')).toBeDefined();
+    expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(VSCODE);
   });
 
-  test("storage mounted at /data: the editor links open that folder and the dialog's open command names it", async () => {
-    await renderCard(vscodeWorkspace({ spec: { appType: 'vscode', storage: { size: '10Gi', mountPath: '/data' } } }));
-    const primary = await screen.findByRole('link', { name: 'Open in VS Code' });
-    const atData = (link: string) => link.replace('/home/jovyan', '/data');
-    expect((await editorWays()).map(([, href]) => href)).toEqual([VSCODE, CURSOR, KIRO].map(atData));
+  test('Open in the dialog closes it and leaves the controls as they are; with "Don\'t show this again" ticked they become the editors\' links, which open no dialog and close the menu', async () => {
+    await renderCard(vscodeWorkspace());
+    await openThroughDialog({ tick: false });
+    expect(await editorWays()).toEqual(NO_LINKS);
+    await openThroughDialog({ tick: true });
+    expect(await editorWays()).toEqual([
+      ['Open in VS Code', VSCODE],
+      ['Open in Cursor', CURSOR],
+      ['Open in Kiro', KIRO],
+    ]);
     await act(async () => {
-      fireEvent.click(primary);
+      fireEvent.click(screen.getByRole('link', { name: 'Open in VS Code' }));
+    });
+    await openOtherEditors();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Open in Cursor' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('menu') === null).toBe(true));
+    expect(screen.queryByRole('dialog') === null).toBe(true);
+  });
+
+  test('Close drops a tick: the next opening has the box unticked and the controls stay as they are', async () => {
+    await renderCard(vscodeWorkspace());
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Open in VS Code' }));
+    });
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: "Don't show this again" }));
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
+    await openThroughDialog({ tick: false });
+    expect(await editorWays()).toEqual(NO_LINKS);
+  });
+
+  test('the choice reaches the other cards on the page, and no card of another cluster', async () => {
+    const other = vscodeWorkspace({ name: 'other-ws', spec: { appType: 'vscode', displayName: 'Other WS' } });
+    await renderCard(vscodeWorkspace(), <WorkspaceCard workspace={other} />);
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Open in VS Code' })).toHaveLength(2));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Open in VS Code' })[0]);
+    });
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: "Don't show this again" }));
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('link', { name: 'Open in VS Code' }));
+    });
+    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Open in VS Code' })).toHaveLength(2));
+
+    cleanup();
+    getClusterAccess.mockImplementationOnce(async () => makeClusterAccess({ clusterName: 'eks-other' }));
+    await renderCard(vscodeWorkspace());
+    expect(await screen.findByRole('button', { name: 'Open in VS Code' })).toBeDefined();
+  });
+
+  test('a change of the choice in another tab reaches a card already on screen', async () => {
+    await renderCard(vscodeWorkspace());
+    await openThroughDialog({ tick: true });
+    expect(screen.getByRole('link', { name: 'Open in VS Code' })).toBeDefined();
+    // Another tab's change reaches this one as a storage event; here the other tab clears the stored choice.
+    await act(async () => {
+      localStorage.clear();
+      window.dispatchEvent(new StorageEvent('storage'));
+    });
+    expect(screen.getByRole('button', { name: 'Open in VS Code' })).toBeDefined();
+  });
+
+  test("storage mounted at /data: the dialog's open command names that folder, and its button and the card's links open it", async () => {
+    await renderCard(vscodeWorkspace({ spec: { appType: 'vscode', storage: { size: '10Gi', mountPath: '/data' } } }));
+    const atData = (link: string) => link.replace('/home/jovyan', '/data');
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Open in VS Code' }));
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('kubectl workspace open test-ws -n default --context eks-demo --remote-path /data')).toBeDefined();
     expect(within(dialog).getByRole('link', { name: 'Open in VS Code' }).getAttribute('href')).toBe(atData(VSCODE));
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
+    await openThroughDialog({ tick: true });
+    expect((await editorWays()).map(([, href]) => href)).toEqual([VSCODE, CURSOR, KIRO].map(atData));
   });
 
-  test('the arrow says whether its menu is open, and choosing an editor closes the menu', async () => {
+  test.each([
+    ['a click', (entry: HTMLElement) => fireEvent.click(entry)],
+    ['Enter', (entry: HTMLElement) => fireEvent.keyDown(entry, { key: 'Enter' })],
+  ])('the arrow says whether its menu is open, and choosing an editor with %s closes the menu', async (_way, choose) => {
     await renderCard(vscodeWorkspace());
     const arrow = await screen.findByRole('button', { name: 'Other editors' });
     expect(arrow.getAttribute('aria-expanded')).toBe('false');
     await openOtherEditors();
     expect(arrow.getAttribute('aria-expanded')).toBe('true');
     await act(async () => {
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Open in Cursor' }));
+      choose(screen.getByRole('menuitem', { name: 'Open in Cursor' }));
     });
     // The setup dialog now hides everything else from role queries, an open menu included.
     await waitFor(() => expect(screen.queryByRole('menu', { hidden: true }) === null).toBe(true));
     expect(arrow.getAttribute('aria-expanded')).toBe('false');
   });
 
-  test('an editor under the arrow opens the dialog named after it, with its download link and its Remote-SSH extension first', async () => {
+  test("an editor under the arrow opens the dialog named after it, with that editor's download link and Remote-SSH extension and no other editor's", async () => {
     await renderCard(vscodeWorkspace());
-    await screen.findByRole('link', { name: 'Open in VS Code' });
+    await screen.findByRole('button', { name: 'Open in VS Code' });
     await openOtherEditors();
     await act(async () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'Open in Kiro' }));
@@ -441,14 +533,11 @@ describe('WorkspaceCard open controls', () => {
     const links = within(dialog)
       .getAllByRole('link')
       .map((link) => [link.textContent, link.getAttribute('href')]);
-    expect(links.slice(0, 6)).toEqual([
+    expect(links.slice(0, 2)).toEqual([
       ['Kiro', 'https://kiro.dev/'],
-      ['VS Code', 'https://code.visualstudio.com/'],
-      ['Cursor', 'https://cursor.com/'],
       ['jeanp413.open-remote-ssh', 'kiro:extension/jeanp413.open-remote-ssh'],
-      ['ms-vscode-remote.remote-ssh', 'vscode:extension/ms-vscode-remote.remote-ssh'],
-      ['anysphere.remote-ssh', 'cursor:extension/anysphere.remote-ssh'],
     ]);
+    expect(links.map(([text]) => text).filter((text) => /VS Code|Cursor|remote-ssh$/.test(text ?? ''))).toEqual(['jeanp413.open-remote-ssh']);
     expect(within(dialog).getByRole('link', { name: 'install instructions' }).getAttribute('href')).toBe(
       'https://github.com/jupyter-infra/kubectl-workspace#install',
     );
@@ -466,6 +555,18 @@ describe('WorkspaceCard open controls', () => {
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: 'Remote access setup' })).toBeDefined();
+    const links = within(dialog)
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')]);
+    expect(links.slice(0, 6)).toEqual([
+      ['VS Code', 'https://code.visualstudio.com/'],
+      ['Cursor', 'https://cursor.com/'],
+      ['Kiro', 'https://kiro.dev/'],
+      ['ms-vscode-remote.remote-ssh', 'vscode:extension/ms-vscode-remote.remote-ssh'],
+      ['anysphere.remote-ssh', 'cursor:extension/anysphere.remote-ssh'],
+      ['jeanp413.open-remote-ssh', 'kiro:extension/jeanp413.open-remote-ssh'],
+    ]);
+    expect(within(dialog).queryByRole('checkbox') === null).toBe(true);
     // No editor is chosen here, so the caption names the one the command opens and the flags for the others.
     expect(
       within(dialog).getByText(
@@ -509,7 +610,7 @@ describe('WorkspaceCard open controls', () => {
   test('a status without connectionTypes keeps the browser Open alone, a menu without the section, and asks nothing of the server', async () => {
     await renderCard(makeWorkspace({ owner: 'alice' }));
     expect(screen.getByRole('button', { name: /^open$/i })).toBeDefined();
-    expect(screen.queryByRole('link', { name: /open in/i })).toBeNull();
+    expect(screen.queryByText(/^Open in /) === null).toBe(true);
     await openKebab();
     expect(screen.queryByText('Remote access')).toBeNull();
     expect(menuEntries()).toEqual(['View details', 'Delete']);

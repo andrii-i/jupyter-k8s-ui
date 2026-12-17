@@ -101,12 +101,6 @@ export const editorRemoteLink = (editor: Editor, alias: string, folder: string):
 // opens <scheme>:extension/<id> in its extensions view.
 export const editorExtensionLink = (editor: Editor): string => `${editor}:extension/${EDITOR_INFO[editor].extensionId}`;
 
-// The editors with `first` moved to the front, for a dialog named after the editor the viewer clicked.
-export function editorOrder(first?: Editor): Editor[] {
-  if (first === undefined) return [...EDITORS];
-  return [first, ...EDITORS.filter((editor) => editor !== first)];
-}
-
 // The install command in the shape the plugin itself prints for pasting: --cluster-name pins the label the page
 // builds the alias with, even where the context already has an entry under another name.
 export const sshConfigCommand = (clusterName: string): string => `kubectl workspace ssh-config --write --context ${clusterName} --cluster-name ${clusterName}`;
@@ -120,12 +114,11 @@ function shellWord(folder: string): string | undefined {
 
 // The editor the plugin's `open` launches when no --editor is given.
 export const DEFAULT_OPEN_EDITOR: Editor = 'vscode';
+// The other editors, in the order the controls offer them.
+export const OTHER_EDITORS: readonly Editor[] = EDITORS.filter((editor) => editor !== DEFAULT_OPEN_EDITOR);
 
 // The --editor flags of the editors `open` does not launch by default, as the setup dialog names them.
-export const otherEditorFlags = (): string =>
-  EDITORS.filter((editor) => editor !== DEFAULT_OPEN_EDITOR)
-    .map((editor) => `--editor ${editor}`)
-    .join(' or ');
+export const otherEditorFlags = (): string => OTHER_EDITORS.map((editor) => `--editor ${editor}`).join(' or ');
 
 // The plugin's `open` launches VS Code unless --editor names another editor, looks the workspace up in the current
 // kubectl context unless --context names the one the Kubectl Access script creates for the cluster, and opens its

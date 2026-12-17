@@ -59,17 +59,24 @@ async function renderDetail(ws: Workspace, { viewerKnown = true, queryClient = m
 
 beforeEach(() => {
   cleanup();
+  localStorage.clear();
 });
 
 describe('WorkspaceDetail remote access row', () => {
+  // The panel's editor controls in order, each with the link it carries, if any.
+  const editorControls = () =>
+    [...screen.queryAllByRole('button', { name: /^open in /i }), ...screen.queryAllByRole('link', { name: /^open in /i })].map((control) => [
+      control.getAttribute('aria-label'),
+      control.getAttribute('href'),
+    ]);
+
   test('a browser app with the SSH route: Open workspace in the header; the Remote access panel has a button for every editor, the ssh command and the setup', async () => {
     await renderDetail(sshWorkspace());
     expect(await screen.findByRole('button', { name: /open workspace/i })).toBeDefined();
-    const links = screen.getAllByRole('link', { name: /^open in /i }).map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
-    expect(links).toEqual([
-      ['Open in VS Code', 'vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
-      ['Open in Cursor', 'cursor://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
-      ['Open in Kiro', 'kiro://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+    expect(editorControls()).toEqual([
+      ['Open in VS Code', null],
+      ['Open in Cursor', null],
+      ['Open in Kiro', null],
     ]);
     expect(screen.getByText('ssh test-ws.team-b.eks-demo.jk8s')).toBeDefined();
     await act(async () => {
@@ -78,20 +85,30 @@ describe('WorkspaceDetail remote access row', () => {
     expect(screen.getByRole('heading', { name: 'Remote access setup' })).toBeDefined();
   });
 
-  test("a click on one of the panel's editor buttons opens the dialog for that editor", async () => {
+  test("a click on one of the panel's editor buttons opens the dialog for that editor; with \"Don't show this again\" ticked there, the buttons become the editors' links", async () => {
     await renderDetail(sshWorkspace());
-    const link = await screen.findByRole('link', { name: 'Open in Cursor' });
     await act(async () => {
-      fireEvent.click(link);
+      fireEvent.click(await screen.findByRole('button', { name: 'Open in Cursor' }));
     });
-    expect(screen.getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Open in Cursor' })).toBeDefined();
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: "Don't show this again" }));
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('link', { name: 'Open in Cursor' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog') === null).toBe(true));
+    expect(editorControls()).toEqual([
+      ['Open in VS Code', 'vscode://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+      ['Open in Cursor', 'cursor://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+      ['Open in Kiro', 'kiro://vscode-remote/ssh-remote+test-ws.team-b.eks-demo.jk8s/home/jovyan?windowId=_blank'],
+    ]);
   });
 
   test('a VS Code workspace: the editor buttons and no Open workspace button', async () => {
     const ws = sshWorkspace();
     ws.spec.appType = 'vscode';
     await renderDetail(ws);
-    expect((await screen.findAllByRole('link', { name: /^open in /i })).length).toBe(3);
+    expect((await screen.findAllByRole('button', { name: /^open in /i })).length).toBe(3);
     expect(screen.queryByRole('button', { name: /open workspace/i })).toBeNull();
   });
 
@@ -103,7 +120,7 @@ describe('WorkspaceDetail remote access row', () => {
       expect(await screen.findByText('Information')).toBeDefined();
       expect(screen.queryAllByText('Remote access')).toHaveLength(0);
       expect(screen.queryByText('Available to the owner only')).toBeNull();
-      expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+      expect(editorControls()).toEqual([]);
     } finally {
       fetchSpy.mockRestore();
     }
@@ -119,14 +136,14 @@ describe('WorkspaceDetail remote access row', () => {
     await renderDetail(sshWorkspace(), { queryClient });
     expect(await screen.findByText('Information')).toBeDefined();
     expect(screen.queryByText('kubectl workspace open test-ws -n team-b')).toBeNull();
-    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(editorControls()).toEqual([]);
   });
 
   test('while the cluster access answer is pending the page shows neither the link nor the command', async () => {
     getClusterAccess.mockImplementationOnce(() => new Promise(() => {}));
     await renderDetail(sshWorkspace());
     expect(await screen.findByText('Information')).toBeDefined();
-    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(editorControls()).toEqual([]);
     expect(screen.queryByText('kubectl workspace open test-ws -n team-b')).toBeNull();
   });
 
@@ -138,7 +155,7 @@ describe('WorkspaceDetail remote access row', () => {
     await renderDetail(sshWorkspace());
     expect(await screen.findByText('kubectl workspace open test-ws -n team-b')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Copy kubectl workspace open test-ws -n team-b' })).toBeDefined();
-    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(editorControls()).toEqual([]);
     expect(screen.queryAllByRole('button', { name: 'Setup instructions' })).toHaveLength(0);
   });
 
@@ -175,7 +192,7 @@ describe('WorkspaceDetail remote access row', () => {
     getClusterAccess.mockClear();
     await renderDetail(ws);
     expect(await screen.findByText(text)).toBeDefined();
-    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(editorControls()).toEqual([]);
     expect(screen.queryByRole('button', { name: /copy ssh command/i })).toBeNull();
     expect(getClusterAccess).not.toHaveBeenCalled();
   });
@@ -195,7 +212,7 @@ describe('WorkspaceDetail remote access row', () => {
     await renderDetail(ws);
     expect(await screen.findByText('Information')).toBeDefined();
     expect(screen.queryAllByText('Remote access')).toHaveLength(0);
-    expect(screen.queryByRole('link', { name: /open in vs code/i })).toBeNull();
+    expect(editorControls()).toEqual([]);
     expect(getClusterAccess).not.toHaveBeenCalled();
   });
 

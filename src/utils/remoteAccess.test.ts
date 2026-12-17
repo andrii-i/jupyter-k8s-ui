@@ -3,7 +3,6 @@ import { makeWorkspace } from '../test-utils';
 import {
   canOpenInBrowser,
   editorExtensionLink,
-  editorOrder,
   editorRemoteLink,
   isAliasLabel,
   kubectlOpenCommand,
@@ -262,14 +261,4 @@ describe("the host in an editor's link", () => {
 
 test('the flags of the editors the open command does not launch by default, in the order the controls offer them', () => {
   expect(otherEditorFlags()).toBe('--editor cursor or --editor kiro');
-});
-
-describe('editorOrder', () => {
-  test.each([
-    ['no editor clicked', ['vscode', 'cursor', 'kiro'], undefined],
-    ['Cursor clicked', ['cursor', 'vscode', 'kiro'], 'cursor'],
-    ['Kiro clicked', ['kiro', 'vscode', 'cursor'], 'kiro'],
-  ] as const)('%s -> %p', (_label, expected, first) => {
-    expect(editorOrder(first)).toEqual(expected);
-  });
 });
